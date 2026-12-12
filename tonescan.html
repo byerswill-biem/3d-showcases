@@ -1,0 +1,5195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TONESCAN SYSTEM — Full-Auto RGB Film Scanning | Interactive 3D Showcase</title>
+  <style>
+    :root {
+      --bg-center: #191d25;
+      --bg-mid: #101319;
+      --bg-edge: #07090c;
+      --glass-bg: rgba(18, 21, 27, 0.62);
+      --glass-bg-hover: rgba(32, 37, 48, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-border-strong: rgba(255, 255, 255, 0.24);
+      --text-primary: #f2f4f8;
+      --text-secondary: rgba(242, 244, 248, 0.66);
+      --text-muted: rgba(242, 244, 248, 0.46);
+      --accent: #ffffff;
+      --optical-accent: #ffeed6;
+      --radius-pill: 999px;
+      --radius-card: 20px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse 76% 72% at 50% 44%, var(--bg-center) 0%, var(--bg-mid) 50%, var(--bg-edge) 100%);
+      color: var(--text-primary);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Smooth Light Store Backdrop Layer */
+    .bg-light {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(ellipse 80% 75% at 50% 42%, #fafafa 0%, #f1f2f5 52%, #e5e8ee 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s var(--ease-out);
+    }
+
+    body.theme-light .bg-light {
+      opacity: 1;
+    }
+
+    /* 3D Interactive Stage Container */
+    #stage {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 1;
+      overflow: hidden;
+      transition: width 0.6s var(--ease-out), height 0.6s var(--ease-out);
+    }
+
+    #scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #scene:active {
+      cursor: grabbing;
+    }
+
+    #scene.ctrl-hover {
+      cursor: pointer;
+    }
+
+    /* Initial Loading Veil */
+    .loader-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse 75% 70% at 50% 45%, var(--bg-center) 0%, var(--bg-edge) 100%);
+      transition: opacity 0.75s var(--ease-out), visibility 0.75s;
+      pointer-events: none;
+    }
+
+    .loader-veil.ready {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .loader-mark {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.36em;
+      text-indent: 0.36em;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .loader-bar {
+      width: 108px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loader-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, #ffffff, transparent);
+      animation: loaderSlide 1.1s ease-in-out infinite;
+    }
+
+    @keyframes loaderSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(240%); }
+    }
+
+    /* Top-Left Brand Header */
+    .brand {
+      position: fixed;
+      top: max(28px, env(safe-area-inset-top));
+      left: max(32px, env(safe-area-inset-left));
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .brand-eyebrow {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .brand-title {
+      font-size: clamp(18px, 1.95vw, 23px);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      line-height: 1.12;
+      color: var(--text-primary);
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.72);
+    }
+
+    /* Top-Right Theme & Store Actions */
+    .top-actions {
+      position: fixed;
+      top: max(26px, env(safe-area-inset-top));
+      right: max(32px, env(safe-area-inset-right));
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .pill-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .pill-btn.standalone {
+      height: 40px;
+      padding: 0 15px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn.standalone:hover {
+      background: var(--glass-bg-hover);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .pill-btn.standalone[aria-pressed="true"] {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #0b0d12;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill-btn:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    /* Top-Right Interaction Hint Pill */
+    .hint {
+      position: fixed;
+      top: max(78px, calc(env(safe-area-inset-top) + 52px));
+      right: max(32px, env(safe-area-inset-right));
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      font-size: 11.5px;
+      font-weight: 450;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      pointer-events: none;
+      transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out), background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease;
+    }
+
+    .hint svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.76;
+      flex-shrink: 0;
+    }
+
+    .hint.gone {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    /* 3D Projected Hotspots Layer */
+    #hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease-out);
+    }
+
+    #hotspots.hidden-hs {
+      opacity: 0;
+    }
+
+    #hotspots.hidden-hs .hotspot {
+      pointer-events: none;
+    }
+
+    .hotspot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      background: rgba(16, 19, 25, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      pointer-events: auto;
+      padding: 0;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: opacity 0.28s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      will-change: transform, opacity;
+    }
+
+    .hotspot::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      animation: hotspotPulse 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    .hotspot:hover {
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.94);
+    }
+
+    .hotspot.active {
+      background: #ffffff;
+      color: #0b0d12;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .hotspot.active::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    .hotspot.dim {
+      opacity: 0.34;
+    }
+
+    .hotspot.dim:hover,
+    .hotspot.active {
+      opacity: 1;
+    }
+
+    .hotspot.offscreen {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hotspot:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    @keyframes hotspotPulse {
+      0% { transform: scale(1); opacity: 0.65; }
+      70% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    /* Frosted-Glass Feature Info Card */
+    .info-card {
+      position: absolute;
+      right: max(28px, env(safe-area-inset-right));
+      top: 50%;
+      z-index: 25;
+      width: 332px;
+      padding: 22px 22px 20px;
+      border-radius: var(--radius-card);
+      background: rgba(16, 19, 25, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(18px, -50%, 0);
+      transition: opacity 0.38s var(--ease-out), transform 0.42s var(--ease-out), background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease;
+    }
+
+    .info-card.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, -50%, 0);
+    }
+
+    .info-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .info-badge-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      letter-spacing: 0;
+    }
+
+    .info-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .info-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    .info-title {
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .info-desc {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    /* Multi-Spectral Capture & Film Advance Floating Status HUD */
+    .scan-hud {
+      position: absolute;
+      left: 50%;
+      bottom: max(106px, calc(96px + env(safe-area-inset-bottom)));
+      z-index: 24;
+      width: min(468px, calc(100% - 32px));
+      padding: 13px 18px 14px;
+      border-radius: 18px;
+      background: rgba(14, 17, 23, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-50%, 14px, 0) scale(0.97);
+      transition: opacity 0.34s var(--ease-out), transform 0.38s var(--ease-out), background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .scan-hud.open {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0) scale(1);
+    }
+
+    .scan-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+
+    .scan-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .scan-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--optical-accent);
+      box-shadow: 0 0 12px var(--optical-accent);
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .channel-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ch-chip {
+      font-size: 9.5px;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.24s ease;
+    }
+
+    .ch-chip.active {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .ch-chip[data-ch="0"].active { color: #15171c; background: #fff3df; border-color: #fff3df; }
+    .ch-chip[data-ch="1"].active { color: #ffffff; background: rgba(235, 52, 46, 0.85); border-color: #ff625c; }
+    .ch-chip[data-ch="2"].active { color: #0b1810; background: rgba(46, 224, 108, 0.88); border-color: #62ff96; }
+    .ch-chip[data-ch="3"].active { color: #ffffff; background: rgba(48, 108, 255, 0.88); border-color: #709cff; }
+    .ch-chip[data-ch="4"].active { color: #ffdbe2; background: rgba(138, 14, 34, 0.92); border-color: #c92642; }
+
+    .scan-headline {
+      font-size: 14.5px;
+      font-weight: 550;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+      color: #ffffff;
+    }
+
+    .scan-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Exploded View Legend Badge */
+    .explode-badge {
+      position: absolute;
+      left: max(32px, env(safe-area-inset-left));
+      top: max(116px, calc(env(safe-area-inset-top) + 92px));
+      z-index: 20;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+      transition: opacity 0.4s var(--ease-out), transform 0.4s var(--ease-out);
+    }
+
+    .explode-badge.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .explode-badge-title {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .explode-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4.5px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .explode-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .explode-list strong {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-primary);
+      opacity: 0.85;
+      width: 16px;
+    }
+
+    /* Bottom-Center Floating Glass Dock */
+    .dock-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: max(24px, calc(14px + env(safe-area-inset-bottom)));
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      max-width: calc(100% - 24px);
+    }
+
+    .finish-pill {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.82);
+      transition: opacity 0.2s ease, color 0.5s ease;
+      pointer-events: none;
+    }
+
+    .finish-pill.fading {
+      opacity: 0;
+    }
+
+    .dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 4px;
+    }
+
+    .swatch {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: transparent;
+      padding: 3px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.22s var(--ease-out), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .swatch-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.42), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .swatch[data-key="black"] .swatch-fill {
+      background: linear-gradient(145deg, #3c4048 0%, #222428 54%, #111215 100%);
+    }
+
+    .swatch[data-key="silver"] .swatch-fill {
+      background: linear-gradient(145deg, #eef1f5 0%, #C8CCD1 52%, #989ea7 100%);
+    }
+
+    .swatch[data-key="graphite"] .swatch-fill {
+      background: linear-gradient(145deg, #686e79 0%, #464A52 54%, #2c2f36 100%);
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .swatch.active {
+      border-color: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+    }
+
+    .swatch:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .swatch::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 38px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(14, 17, 23, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      z-index: 40;
+    }
+
+    .swatch:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .ctrl-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .ctrl-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .ctrl-btn:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    /* Store Split-View Panel */
+    .store-panel {
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 35%;
+      z-index: 24;
+      padding: 96px 40px 40px;
+      overflow-y: auto;
+      background: rgba(14, 16, 21, 0.86);
+      border-left: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+      transform: translateX(100%);
+      transition: transform 0.6s var(--ease-out), background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    body.store-view .store-panel {
+      transform: translateX(0);
+    }
+
+    @media (min-width: 861px) {
+      body.store-view #stage {
+        width: 65%;
+      }
+
+      body.store-view .dock .ctrl-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      body.store-view .dock .ctrl-btn .btn-label {
+        display: none;
+      }
+    }
+
+    .store-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .store-title {
+      font-size: clamp(22px, 2.2vw, 27px);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+      color: var(--text-primary);
+    }
+
+    .store-rating {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: -10px;
+    }
+
+    .store-stars {
+      color: #f3c46b;
+      letter-spacing: 0.08em;
+      font-size: 13px;
+    }
+
+    .store-price-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .store-price {
+      font-size: 28px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .store-installments {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .store-finish-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .store-finish-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .store-finish-label strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .store-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .panel-swatch {
+      width: 36px;
+      height: 36px;
+    }
+
+    .panel-swatch::after {
+      display: none !important;
+    }
+
+    .store-specs {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .store-specs li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .store-specs li strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .store-specs svg {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      color: var(--text-primary);
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
+    .add-to-cart {
+      width: 100%;
+      height: 50px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: #ffffff;
+      color: #0b0d12;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .add-to-cart:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .add-to-cart:active {
+      transform: translateY(0);
+    }
+
+    .store-trust {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      letter-spacing: 0.01em;
+      margin-top: -6px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: max(84px, calc(env(safe-area-inset-top) + 58px));
+      left: 50%;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      background: rgba(18, 22, 30, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-50%, -10px, 0);
+      transition: opacity 0.32s var(--ease-out), transform 0.36s var(--ease-out), background-color 0.4s ease, color 0.4s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    .toast svg {
+      width: 15px;
+      height: 15px;
+      color: #5ef5b8;
+      flex-shrink: 0;
+    }
+
+    /* Snapshot Camera Flash */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease-out;
+    }
+
+    .flash-overlay.flash {
+      opacity: 0.52;
+      transition: none;
+    }
+
+    /* Light Store Theme Overrides */
+    body.theme-light {
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-bg-hover: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(15, 20, 30, 0.1);
+      --glass-border-strong: rgba(15, 20, 30, 0.22);
+      --text-primary: #12151b;
+      --text-secondary: rgba(18, 21, 27, 0.66);
+      --text-muted: rgba(18, 21, 27, 0.48);
+    }
+
+    body.theme-light .brand-eyebrow,
+    body.theme-light .brand-title,
+    body.theme-light .brand-sub,
+    body.theme-light .finish-pill {
+      text-shadow: none;
+    }
+
+    body.theme-light .theme-toggle,
+    body.theme-light .pill-btn.standalone,
+    body.theme-light .dock,
+    body.theme-light .hint,
+    body.theme-light .explode-badge {
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    body.theme-light .pill-btn:hover {
+      color: #12151b;
+      background: rgba(15, 20, 30, 0.06);
+    }
+
+    body.theme-light .pill-btn.standalone:hover {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 20, 30, 0.18);
+    }
+
+    body.theme-light .pill-btn[aria-pressed="true"],
+    body.theme-light .pill-btn[aria-pressed="true"]:hover,
+    body.theme-light .pill-btn.standalone[aria-pressed="true"],
+    body.theme-light .pill-btn.standalone[aria-pressed="true"]:hover {
+      background: #12151b;
+      border-color: #12151b;
+      color: #ffffff;
+    }
+
+    body.theme-light .hotspot {
+      background: rgba(255, 255, 255, 0.88);
+      color: #12151b;
+      border-color: rgba(18, 21, 27, 0.2);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    body.theme-light .hotspot::after {
+      border-color: rgba(20, 24, 32, 0.35);
+    }
+
+    body.theme-light .hotspot:hover {
+      background: #ffffff;
+      border-color: rgba(18, 21, 27, 0.48);
+    }
+
+    body.theme-light .hotspot.active {
+      background: #12151b;
+      color: #ffffff;
+      border-color: #12151b;
+      box-shadow: 0 0 0 5px rgba(18, 21, 27, 0.14), 0 8px 22px rgba(15, 23, 42, 0.2);
+    }
+
+    body.theme-light .info-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(15, 20, 30, 0.1);
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    body.theme-light .info-title {
+      color: #12151b;
+    }
+
+    body.theme-light .info-badge-num {
+      background: rgba(18, 21, 27, 0.08);
+      border-color: rgba(18, 21, 27, 0.16);
+      color: #12151b;
+    }
+
+    body.theme-light .info-close {
+      border-color: rgba(18, 21, 27, 0.12);
+      background: rgba(18, 21, 27, 0.04);
+      color: var(--text-secondary);
+    }
+
+    body.theme-light .info-close:hover {
+      background: rgba(18, 21, 27, 0.1);
+      border-color: rgba(18, 21, 27, 0.22);
+      color: #12151b;
+    }
+
+    body.theme-light .scan-hud {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(15, 20, 30, 0.12);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    body.theme-light .scan-headline {
+      color: #12151b;
+    }
+
+    body.theme-light .ch-chip {
+      color: rgba(18, 21, 27, 0.44);
+      background: rgba(18, 21, 27, 0.06);
+      border-color: rgba(18, 21, 27, 0.08);
+    }
+
+    body.theme-light .ch-chip[data-ch="0"].active {
+      color: #ffffff;
+      background: #1a1e26;
+      border-color: #1a1e26;
+    }
+
+    body.theme-light .swatch {
+      border-color: rgba(18, 21, 27, 0.18);
+    }
+
+    body.theme-light .swatch:hover {
+      border-color: rgba(18, 21, 27, 0.45);
+    }
+
+    body.theme-light .swatch.active {
+      border-color: #12151b;
+      box-shadow: 0 0 0 2px rgba(18, 21, 27, 0.14);
+    }
+
+    body.theme-light .swatch::after {
+      background: rgba(18, 21, 27, 0.92);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    body.theme-light .divider {
+      background: rgba(18, 21, 27, 0.12);
+    }
+
+    body.theme-light .ctrl-btn:hover {
+      background: rgba(18, 21, 27, 0.06);
+      color: #12151b;
+    }
+
+    body.theme-light .ctrl-btn[aria-pressed="true"] {
+      background: rgba(18, 21, 27, 0.09);
+      border-color: rgba(18, 21, 27, 0.15);
+      color: #12151b;
+    }
+
+    body.theme-light .store-panel {
+      background: rgba(255, 255, 255, 0.9);
+      border-left-color: rgba(15, 20, 30, 0.09);
+      border-top-color: rgba(15, 20, 30, 0.09);
+      box-shadow: -16px 0 48px rgba(15, 23, 42, 0.08);
+    }
+
+    body.theme-light .store-stars {
+      color: #c88a1e;
+    }
+
+    body.theme-light .add-to-cart {
+      background: #12151b;
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(18, 21, 27, 0.2);
+    }
+
+    body.theme-light .add-to-cart:hover {
+      box-shadow: 0 16px 34px rgba(18, 21, 27, 0.28);
+    }
+
+    body.theme-light .toast {
+      background: rgba(18, 21, 27, 0.92);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
+    }
+
+    @media (max-width: 1024px) {
+      .ctrl-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .ctrl-btn .btn-label {
+        display: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      body.store-view #stage {
+        width: 100%;
+        height: 54%;
+        bottom: auto;
+      }
+
+      .store-panel {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: 100%;
+        height: 46%;
+        padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        transform: translateY(100%);
+        gap: 10px;
+      }
+
+      body.store-view .store-panel {
+        transform: translateY(0);
+      }
+
+      .store-title {
+        font-size: 19px;
+      }
+
+      .store-rating {
+        margin-top: -6px;
+        font-size: 11.5px;
+      }
+
+      .store-price {
+        font-size: 22px;
+      }
+
+      .store-price-row {
+        padding-bottom: 10px;
+      }
+
+      .store-finish-block {
+        gap: 8px;
+      }
+
+      .panel-swatch {
+        width: 30px;
+        height: 30px;
+      }
+
+      .store-specs {
+        padding: 10px 0;
+        gap: 6px;
+      }
+
+      .store-specs li {
+        font-size: 11.5px;
+      }
+
+      .add-to-cart {
+        height: 42px;
+        font-size: 13.5px;
+      }
+
+      body.store-view .dock-wrap {
+        bottom: 10px;
+        gap: 4px;
+      }
+
+      body.store-view .finish-pill {
+        display: none;
+      }
+
+      body.store-view .scan-hud {
+        bottom: 62px;
+        padding: 10px 14px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .brand {
+        top: max(16px, env(safe-area-inset-top));
+        left: max(16px, env(safe-area-inset-left));
+        gap: 2px;
+        max-width: 64vw;
+      }
+
+      .brand-eyebrow {
+        font-size: 8.5px;
+      }
+
+      .brand-title {
+        font-size: 15px;
+        letter-spacing: 0.18em;
+      }
+
+      .brand-sub {
+        font-size: 10.5px;
+      }
+
+      .top-actions {
+        top: max(16px, env(safe-area-inset-top));
+        right: max(16px, env(safe-area-inset-right));
+        gap: 6px;
+      }
+
+      .top-actions .pill-label {
+        display: none;
+      }
+
+      .top-actions .pill-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+      }
+
+      .top-actions .pill-btn.standalone {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+      }
+
+      .hint {
+        top: max(62px, calc(env(safe-area-inset-top) + 46px));
+        right: max(16px, env(safe-area-inset-right));
+        padding: 6px 10px;
+        font-size: 10px;
+        gap: 5px;
+      }
+
+      .hint svg {
+        display: none;
+      }
+
+      .dock-wrap {
+        bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
+        gap: 6px;
+      }
+
+      .dock {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+
+      .swatches {
+        gap: 5px;
+        padding: 0 1px;
+      }
+
+      .swatch {
+        width: 26px;
+        height: 26px;
+      }
+
+      .swatch::after {
+        display: none;
+      }
+
+      .controls {
+        gap: 2px;
+      }
+
+      .ctrl-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .ctrl-btn .btn-label {
+        display: none;
+      }
+
+      .info-card {
+        top: auto;
+        right: 12px;
+        left: 12px;
+        bottom: max(92px, calc(84px + env(safe-area-inset-bottom)));
+        width: auto;
+        padding: 16px 16px 14px;
+        transform: translate3d(0, 14px, 0);
+      }
+
+      .info-card.open {
+        transform: translate3d(0, 0, 0);
+      }
+
+      .scan-hud {
+        bottom: max(86px, calc(76px + env(safe-area-inset-bottom)));
+        padding: 11px 14px 12px;
+      }
+
+      .scan-headline {
+        font-size: 13px;
+      }
+
+      .explode-badge {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Smooth Light Store Background Layer -->
+  <div class="bg-light" aria-hidden="true"></div>
+
+  <!-- Subtle Initial Loader -->
+  <div class="loader-veil" id="loaderVeil" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-mark">TONESCAN SYSTEM</div>
+      <div class="loader-bar"></div>
+    </div>
+  </div>
+
+  <!-- Top-Left Brand Header -->
+  <header class="brand">
+    <span class="brand-eyebrow">Tone Photographic</span>
+    <h1 class="brand-title">TONESCAN SYSTEM</h1>
+    <p class="brand-sub">Full-Auto RGB Film Scanning — Interactive 3D Showcase</p>
+  </header>
+
+  <!-- Top-Right Theme & Store Mode Controls -->
+  <div class="top-actions">
+    <div class="theme-toggle" role="group" aria-label="Studio lighting theme">
+      <button class="pill-btn" id="themeDark" type="button" aria-pressed="true" aria-label="Dark Studio theme" title="Dark Studio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span class="pill-label">Dark Studio</span>
+      </button>
+      <button class="pill-btn" id="themeLight" type="button" aria-pressed="false" aria-label="Light Store theme" title="Light Store">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span class="pill-label">Light Store</span>
+      </button>
+    </div>
+
+    <button class="pill-btn standalone" id="storeBtn" type="button" aria-pressed="false" aria-label="Toggle Store View" title="Store View">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 0 1-8 0"/>
+      </svg>
+      <span class="pill-label">Store View</span>
+    </button>
+  </div>
+
+  <!-- Top-Right Interaction Hint -->
+  <div class="hint" id="hintPill" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>
+      <path d="M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/>
+    </svg>
+    <span id="hintText">Click front buttons or Jog Dial · Drag to orbit</span>
+  </div>
+
+  <!-- Interactive 3D Stage -->
+  <div id="stage">
+    <canvas id="scene" aria-label="Interactive 3D showcase of Tone Photographic toneScan modular RGB film scanning system"></canvas>
+
+    <!-- 3D Projected Hotspots -->
+    <div id="hotspots" aria-label="Product feature hotspots">
+      <button class="hotspot" type="button" data-hotspot="0" aria-label="Feature 1: RGB Trichromatic and 880nm IR Light">1</button>
+      <button class="hotspot" type="button" data-hotspot="1" aria-label="Feature 2: Motorized Full-Auto Film Advance">2</button>
+      <button class="hotspot" type="button" data-hotspot="2" aria-label="Feature 3: CNC Aluminum and MJF Nylon Build">3</button>
+    </div>
+
+    <!-- Feature Detail Frosted-Glass Card -->
+    <aside class="info-card" id="infoCard" aria-hidden="true" aria-labelledby="infoTitle">
+      <div class="info-card-top">
+        <div class="info-badge">
+          <span class="info-badge-num" id="infoNum">1</span>
+          <span id="infoTag">Multi-Spectral Optics</span>
+        </div>
+        <button class="info-close" id="infoClose" type="button" aria-label="Close feature detail">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <h3 class="info-title" id="infoTitle">RGB Trichromatic &amp; 880nm IR Light</h3>
+      <p class="info-desc" id="infoDesc">Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.</p>
+    </aside>
+
+    <!-- 5-Layer Exploded View Architecture Legend -->
+    <aside class="explode-badge" id="explodeBadge" aria-hidden="true">
+      <div class="explode-badge-title">5-Layer Modular Architecture</div>
+      <ol class="explode-list">
+        <li><strong>01</strong><span>Light Hood &amp; Modular 35mm/120 Carrier</span></li>
+        <li><strong>02</strong><span>Silicone Rollers &amp; Micro Stepper Drive</span></li>
+        <li><strong>03</strong><span>Optical Diffuser &amp; RGBW + 880nm IR LEDs</span></li>
+        <li><strong>04</strong><span>MJF Nylon Housing &amp; USB-C Control PCB</span></li>
+        <li><strong>05</strong><span>CNC Machined Aluminum Baseplate</span></li>
+      </ol>
+    </aside>
+
+    <!-- Multi-Spectral Switching & Motorized Advance Micro-HUD -->
+    <div class="scan-hud" id="scanHud" role="status" aria-live="polite" aria-hidden="true">
+      <div class="scan-hud-top">
+        <div class="scan-status">
+          <span class="scan-dot" id="scanDot"></span>
+          <span id="scanModeLabel">95 CRI WHITE · FULL SPECTRUM</span>
+        </div>
+        <div class="channel-pills" id="channelPills" aria-hidden="true">
+          <span class="ch-chip active" data-ch="0">W</span>
+          <span class="ch-chip" data-ch="1">R</span>
+          <span class="ch-chip" data-ch="2">G</span>
+          <span class="ch-chip" data-ch="3">B</span>
+          <span class="ch-chip" data-ch="4">IR</span>
+        </div>
+      </div>
+      <div class="scan-headline" id="scanHeadline">95 CRI White Preview — Frame 01/36</div>
+      <div class="scan-sub" id="scanSub">High-CRI daylight channel · Silicone carrier auto-advanced 1 frame</div>
+    </div>
+
+    <!-- Bottom-Center Floating Glass Control Dock -->
+    <div class="dock-wrap">
+      <div class="finish-pill" id="finishName" aria-live="polite">MJF Matte Black</div>
+      <nav class="dock" aria-label="3D viewer controls">
+        <div class="swatches" role="group" aria-label="Finish colorways">
+          <button class="swatch active" type="button" data-key="black" data-tip="MJF Matte Black" aria-label="MJF Matte Black finish" aria-pressed="true">
+            <span class="swatch-fill"></span>
+          </button>
+          <button class="swatch" type="button" data-key="silver" data-tip="Raw Anodized Silver" aria-label="Raw Anodized Silver finish" aria-pressed="false">
+            <span class="swatch-fill"></span>
+          </button>
+          <button class="swatch" type="button" data-key="graphite" data-tip="Studio Graphite" aria-label="Studio Graphite finish" aria-pressed="false">
+            <span class="swatch-fill"></span>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="controls">
+          <button class="ctrl-btn" id="autoRotateBtn" type="button" aria-pressed="true" aria-label="Toggle Auto-Rotate" title="Auto-Rotate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <span class="btn-label">Auto-Rotate</span>
+          </button>
+
+          <button class="ctrl-btn" id="explodeBtn" type="button" aria-pressed="false" aria-label="Toggle Exploded View" title="Exploded View">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 12 12 17 22 12"/>
+              <polyline points="2 17 12 22 22 17"/>
+            </svg>
+            <span class="btn-label">Exploded View</span>
+          </button>
+
+          <button class="ctrl-btn" id="hotspotBtn" type="button" aria-pressed="true" aria-label="Toggle Hotspots" title="Hotspots">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>
+            </svg>
+            <span class="btn-label">Hotspots</span>
+          </button>
+
+          <button class="ctrl-btn" id="resetBtn" type="button" aria-label="Reset camera view" title="Reset View">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            <span class="btn-label">Reset View</span>
+          </button>
+
+          <button class="ctrl-btn" id="snapshotBtn" type="button" aria-label="Download Transparent Studio Snapshot PNG" title="Snapshot PNG">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span class="btn-label">Snapshot PNG</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Store Split-View Panel -->
+  <aside class="store-panel" id="storePanel" aria-hidden="true" aria-label="Product details">
+    <span class="store-eyebrow">Tone Photographic · Modular System</span>
+    <h2 class="store-title">toneScan System — Full-Auto RGB Film Scanner</h2>
+    <div class="store-rating">
+      <span class="store-stars" aria-hidden="true">★★★★★</span>
+      <span>4.9 · Engineered for Lab-Grade Camera Scanning</span>
+    </div>
+
+    <div class="store-price-row">
+      <span class="store-price">£528</span>
+      <span class="store-installments">Kickstarter Complete Kit · Shopify Ready</span>
+    </div>
+
+    <div class="store-finish-block">
+      <div class="store-finish-label">Finish — <strong id="panelFinish">MJF Matte Black</strong></div>
+      <div class="store-swatches" role="group" aria-label="Select finish">
+        <button class="swatch panel-swatch active" type="button" data-key="black" aria-label="MJF Matte Black finish" aria-pressed="true">
+          <span class="swatch-fill"></span>
+        </button>
+        <button class="swatch panel-swatch" type="button" data-key="silver" aria-label="Raw Anodized Silver finish" aria-pressed="false">
+          <span class="swatch-fill"></span>
+        </button>
+        <button class="swatch panel-swatch" type="button" data-key="graphite" aria-label="Studio Graphite finish" aria-pressed="false">
+          <span class="swatch-fill"></span>
+        </button>
+      </div>
+    </div>
+
+    <ul class="store-specs">
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><strong>RGB Trichromatic &amp; 880nm IR Light</strong> — Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><strong>Motorized Full-Auto Film Advance</strong> — Tactile front buttons, jog dial, and silicone-roller carrier advance 35mm or 120 rolls hands-off via USB-C.</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><strong>CNC Aluminum &amp; MJF Nylon Build</strong> — Precision-machined aluminum base paired with a durable MJF nylon housing designed for modular camera scanning rigs.</span>
+      </li>
+    </ul>
+
+    <button class="add-to-cart" id="addToCart" type="button">Pre-Order Now — £528</button>
+    <p class="store-trust">USB-C PD 40W · 35mm &amp; 120 Modular Carriers · Open API</p>
+  </aside>
+
+  <!-- Confirmation Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toastText">Reserved</span>
+  </div>
+
+  <!-- Snapshot Camera Flash -->
+  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // -------------------------------------------------------------------------
+    // 1. Renderer, Stage, Scene & Commercial Studio Softbox PMREM Environment
+    // -------------------------------------------------------------------------
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('scene');
+    let stageW = stage.clientWidth || window.innerWidth;
+    let stageH = stage.clientHeight || window.innerHeight;
+    let storeViewActive = false;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(stageW, stageH, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.14;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+
+    // Custom Photography Studio Softbox Environment (PMREM) tuned for MJF Nylon + CNC Aluminum contrast
+    function buildStudioSoftboxEnv(rendererInstance) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x181d26);
+
+      const studioBox = new THREE.Mesh(
+        new THREE.BoxGeometry(28, 18, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0x242a36,
+          roughness: 0.9,
+          metalness: 0.0,
+          side: THREE.BackSide
+        })
+      );
+      envScene.add(studioBox);
+
+      function addSoftbox(w, h, color, intensity, pos, lookAt) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+        envScene.add(mesh);
+      }
+
+      // Large overhead graded photography scrim (traces crisp specular rims on MJF edges & CNC bevels)
+      const topScrimCanvas = document.createElement('canvas');
+      topScrimCanvas.width = 512;
+      topScrimCanvas.height = 512;
+      const tCtx = topScrimCanvas.getContext('2d');
+      const tGrad = tCtx.createLinearGradient(0, 0, 512, 512);
+      tGrad.addColorStop(0.0, '#ffffff');
+      tGrad.addColorStop(0.45, '#e8eef8');
+      tGrad.addColorStop(0.8, '#cad4e4');
+      tGrad.addColorStop(1.0, '#f4f7fc');
+      tCtx.fillStyle = tGrad;
+      tCtx.fillRect(0, 0, 512, 512);
+      const topScrimTex = new THREE.CanvasTexture(topScrimCanvas);
+      topScrimTex.colorSpace = THREE.SRGBColorSpace;
+      const topScrim = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 11),
+        new THREE.MeshBasicMaterial({
+          map: topScrimTex,
+          color: new THREE.Color('#ffffff').multiplyScalar(2.6),
+          side: THREE.DoubleSide
+        })
+      );
+      topScrim.position.set(0.5, 8.2, 1.5);
+      topScrim.lookAt(0, 0, 0);
+      envScene.add(topScrim);
+
+      // Front-left warm key strip softbox
+      addSoftbox(6.2, 11.0, '#fff6eb', 2.85, [-8.4, 2.8, 7.2], [0, 0, 0]);
+      // Front-right cool rim strip softbox (illuminates Jog Dial knurling & CNC base bevel)
+      addSoftbox(4.8, 11.0, '#dcebff', 3.15, [8.6, 2.6, 6.2], [0, 0, 0]);
+      // Front high fill panel for crisp front silkscreen & brushed base readability
+      addSoftbox(14.0, 5.4, '#e6ecf5', 1.65, [0, 3.8, 11.4], [0, 0, 0]);
+      // Rear-left dramatic cool kicker
+      addSoftbox(5.6, 10.0, '#cfe2ff', 3.3, [-6.8, 3.2, -8.6], [0, 0, 0]);
+      // Rear-right warm accent kicker
+      addSoftbox(4.8, 9.0, '#ffe8cf', 2.5, [7.2, 2.2, -8.2], [0, 0, 0]);
+      // Rear fill so rear I/O ports & metal USB-C shield sparkle cleanly
+      addSoftbox(11.0, 7.5, '#d6dee8', 1.5, [0, 1.4, -12.0], [0, 0, 0]);
+      // Subtle low studio bounce card to separate CNC aluminum underside from dark shadows
+      addSoftbox(15.0, 15.0, '#96a0b2', 1.35, [0, -7.8, 0.5], [0, 0, 0]);
+
+      // Controlled side negative-fill flags for crisp machined aluminum specular contrast
+      const negMat = new THREE.MeshBasicMaterial({ color: 0x090b10, side: THREE.DoubleSide });
+      const negL = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 7.5), negMat);
+      negL.position.set(-10.2, 0.2, -0.6);
+      negL.lookAt(0, 0, 0);
+      const negR = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 7.5), negMat);
+      negR.position.set(10.2, -0.2, -0.6);
+      negR.lookAt(0, 0, 0);
+      envScene.add(negL, negR);
+
+      const pmrem = new THREE.PMREMGenerator(rendererInstance);
+      pmrem.compileEquirectangularShader();
+      const rt = pmrem.fromScene(envScene, 0.032);
+      envScene.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+      pmrem.dispose();
+      return rt;
+    }
+
+    const envRT = buildStudioSoftboxEnv(renderer);
+    scene.environment = envRT.texture;
+
+    // -------------------------------------------------------------------------
+    // 2. Camera & Responsive Flagship Hero / 3/4 Elevated Exploded Framing
+    // -------------------------------------------------------------------------
+    const camera = new THREE.PerspectiveCamera(32, stageW / stageH, 0.08, 100);
+
+    const BASE_TARGET = new THREE.Vector3(0, 0.08, 0);
+    const BASE_CAM_OFFSET = new THREE.Vector3(2.95, 2.25, 5.15);
+
+    function getStageAspect() {
+      if (storeViewActive) {
+        if (window.innerWidth > 860) {
+          return (window.innerWidth * 0.65) / window.innerHeight;
+        }
+        return window.innerWidth / (window.innerHeight * 0.54);
+      }
+      return window.innerWidth / window.innerHeight;
+    }
+
+    function getDefaultView() {
+      const aspect = getStageAspect();
+      let scale = aspect < 0.72
+        ? Math.min(1.78, Math.max(1.22, 0.96 / aspect))
+        : aspect < 1.05
+          ? 1.18
+          : 1.0;
+      const target = BASE_TARGET.clone();
+      if (storeViewActive && window.innerWidth <= 860) {
+        scale = Math.max(scale, 1.32);
+        target.y -= 0.04;
+      } else if (aspect < 0.72) {
+        target.y -= 0.05;
+      }
+      const position = target.clone().addScaledVector(BASE_CAM_OFFSET, scale);
+      return { position, target };
+    }
+
+    function getExplodedView() {
+      const aspect = getStageAspect();
+      const scale = aspect < 0.72
+        ? Math.min(1.92, Math.max(1.36, 1.12 / aspect))
+        : aspect < 1.12
+          ? 1.28
+          : 1.08;
+      const target = new THREE.Vector3(0.0, 0.94, 0.0);
+      // 3/4 elevated top-down perspective showcasing all 5 vertically separated hardware layers cleanly above bottom dock
+      const offset = new THREE.Vector3(5.15, 4.15, 7.35);
+      return {
+        position: target.clone().addScaledVector(offset, scale),
+        target
+      };
+    }
+
+    const initialView = getDefaultView();
+    camera.position.copy(initialView.position);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(initialView.target);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 15.0;
+    controls.minPolarAngle = 0.14;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.55;
+    controls.update();
+
+    // -------------------------------------------------------------------------
+    // 3. Studio Softbox Lighting & Ground Contact Shadow (Zero Solid Disk Base)
+    // -------------------------------------------------------------------------
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.45);
+    keyLight.position.set(4.5, 6.2, 4.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1.0;
+    keyLight.shadow.camera.far = 20.0;
+    const shD = 4.2;
+    keyLight.shadow.camera.left = -shD;
+    keyLight.shadow.camera.right = shD;
+    keyLight.shadow.camera.top = shD;
+    keyLight.shadow.camera.bottom = -shD;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xc8dcff, 1.12);
+    fillLight.position.set(-5.4, 3.2, 4.2);
+    scene.add(fillLight);
+
+    const rimLightCool = new THREE.DirectionalLight(0xd2e6ff, 2.75);
+    rimLightCool.position.set(-3.2, 4.6, -5.8);
+    scene.add(rimLightCool);
+
+    const rimLightWarm = new THREE.DirectionalLight(0xffe5c8, 1.75);
+    rimLightWarm.position.set(4.2, 2.4, -4.8);
+    scene.add(rimLightWarm);
+
+    const topLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    topLight.position.set(0.2, 7.6, 0.8);
+    scene.add(topLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xe4ecff, 0x141820, 0.34);
+    scene.add(hemiLight);
+
+    // Subtle ground contact shadow plane ONLY (no solid circular disc pedestal)
+    const FLOOR_Y = -0.615;
+
+    const shadowFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 20),
+      new THREE.ShadowMaterial({ opacity: 0.36 })
+    );
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = FLOOR_Y;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+
+    function createRadialSoftTex(stops) {
+      const s = 256;
+      const c = document.createElement('canvas');
+      c.width = s;
+      c.height = s;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      for (const [stop, col] of stops) g.addColorStop(stop, col);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const floorGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.4, 5.2),
+      new THREE.MeshBasicMaterial({
+        map: createRadialSoftTex([
+          [0.0, 'rgba(182, 198, 224, 0.11)'],
+          [0.45, 'rgba(130, 148, 180, 0.04)'],
+          [1.0, 'rgba(0, 0, 0, 0.0)']
+        ]),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.32
+      })
+    );
+    floorGlow.rotation.x = -Math.PI / 2;
+    floorGlow.position.y = FLOOR_Y + 0.002;
+    scene.add(floorGlow);
+
+    const contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.85, 2.95),
+      new THREE.MeshBasicMaterial({
+        map: createRadialSoftTex([
+          [0.0, 'rgba(0, 0, 0, 0.68)'],
+          [0.42, 'rgba(0, 0, 0, 0.36)'],
+          [0.74, 'rgba(0, 0, 0, 0.10)'],
+          [1.0, 'rgba(0, 0, 0, 0.0)']
+        ]),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.62
+      })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = FLOOR_Y + 0.004;
+    scene.add(contactShadow);
+
+    // -------------------------------------------------------------------------
+    // 4. Procedural Flagship Canvas Textures (MJF Nylon, Brushed CNC Aluminum,
+    //    Knurling, Silkscreens, Multi-Spectral Diffuser, LED Matrix, PCB, 35mm Film)
+    // -------------------------------------------------------------------------
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+
+    function makeRng(seedStart) {
+      let s = seedStart;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    // 4a. Fine Sintered MJF PA12 Nylon Micro-Grain Maps
+    function createMjfNylonMaps() {
+      const S = 512;
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = S;
+      bCanvas.height = S;
+      const bCtx = bCanvas.getContext('2d');
+
+      const rCanvas = document.createElement('canvas');
+      rCanvas.width = S;
+      rCanvas.height = S;
+      const rCtx = rCanvas.getContext('2d');
+
+      const bImg = bCtx.createImageData(S, S);
+      const rImg = rCtx.createImageData(S, S);
+      const rand = makeRng(44179);
+
+      for (let i = 0; i < S * S; i++) {
+        const n1 = rand();
+        const n2 = rand();
+        const grain = (n1 + n2) * 0.5;
+        const bv = Math.floor(96 + grain * 66);
+        const rv = Math.floor(172 + grain * 48);
+        const idx = i * 4;
+        bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+        bImg.data[idx + 3] = 255;
+        rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rv;
+        rImg.data[idx + 3] = 255;
+      }
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      // Add subtle fine sintered powder speckles for realistic macro tactile depth
+      for (let i = 0; i < 3600; i++) {
+        const x = rand() * S;
+        const y = rand() * S;
+        const v = rand() > 0.5 ? 190 : 70;
+        bCtx.fillStyle = `rgba(${v},${v},${v},0.16)`;
+        bCtx.fillRect(x, y, 2, 2);
+      }
+
+      const bumpMap = new THREE.CanvasTexture(bCanvas);
+      const roughMap = new THREE.CanvasTexture(rCanvas);
+      [bumpMap, roughMap].forEach((t) => {
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(3.5, 3.5);
+        t.anisotropy = maxAniso;
+      });
+      return { bumpMap, roughMap };
+    }
+
+    const mjfMaps = createMjfNylonMaps();
+
+    // 4b. Brushed CNC 6061 Aluminum Texture Pair
+    function createBrushedMetalMaps() {
+      const W = 512;
+      const H = 512;
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = W;
+      bumpCanvas.height = H;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = W;
+      roughCanvas.height = H;
+      const rCtx = roughCanvas.getContext('2d');
+
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, W, H);
+      rCtx.fillStyle = '#525252';
+      rCtx.fillRect(0, 0, W, H);
+
+      const rand = makeRng(104729);
+      for (let i = 0; i < 46; i++) {
+        const y = rand() * H;
+        const thick = 3 + rand() * 14;
+        const delta = Math.round((rand() - 0.5) * 20);
+        const bv = 128 + delta;
+        const rv = 84 + Math.round(delta * 0.65);
+        bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.24)`;
+        rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.22)`;
+        bCtx.fillRect(0, y, W, thick);
+        rCtx.fillRect(0, y, W, thick);
+      }
+
+      for (let i = 0; i < 2600; i++) {
+        const y = rand() * H;
+        const x = rand() * W;
+        const len = 90 + rand() * 340;
+        const v = 92 + Math.floor(rand() * 72);
+        const rv = 62 + Math.floor(rand() * 58);
+        const a = 0.09 + rand() * 0.16;
+        bCtx.fillStyle = `rgba(${v},${v},${v},${a})`;
+        rCtx.fillStyle = `rgba(${rv},${rv},${rv},${a})`;
+        bCtx.fillRect(x, y, len, 1);
+        bCtx.fillRect(x - W, y, len, 1);
+        rCtx.fillRect(x, y, len, 1);
+        rCtx.fillRect(x - W, y, len, 1);
+      }
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      const roughMap = new THREE.CanvasTexture(roughCanvas);
+      [bumpMap, roughMap].forEach((t) => {
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2.2, 2.2);
+        t.anisotropy = maxAniso;
+      });
+      return { bumpMap, roughMap };
+    }
+
+    const brushedMaps = createBrushedMetalMaps();
+
+    // 4c. Precision Diamond/Vertical Knurling Texture for Jog Dial & Advance Knobs
+    function createKnurlMaps(cols = 64, rows = 24) {
+      const W = 512;
+      const H = 256;
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = W;
+      bCanvas.height = H;
+      const bCtx = bCanvas.getContext('2d');
+
+      bCtx.fillStyle = '#303030';
+      bCtx.fillRect(0, 0, W, H);
+
+      const cw = W / cols;
+      const ch = H / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = (c + (r % 2) * 0.5) * cw;
+          const cy = (r + 0.5) * ch;
+          const g = bCtx.createRadialGradient(cx, cy, 0.5, cx, cy, Math.max(cw, ch) * 0.65);
+          g.addColorStop(0.0, '#f0f0f0');
+          g.addColorStop(0.55, '#969696');
+          g.addColorStop(1.0, '#242424');
+          bCtx.fillStyle = g;
+          bCtx.beginPath();
+          bCtx.moveTo(cx, cy - ch * 0.56);
+          bCtx.lineTo(cx + cw * 0.56, cy);
+          bCtx.lineTo(cx, cy + ch * 0.56);
+          bCtx.lineTo(cx - cw * 0.56, cy);
+          bCtx.closePath();
+          bCtx.fill();
+        }
+      }
+
+      const bumpMap = new THREE.CanvasTexture(bCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.anisotropy = maxAniso;
+      return bumpMap;
+    }
+
+    const knurlBumpMap = createKnurlMaps(72, 22);
+
+    // 4d. Crisp Silkscreen Front Button Cap Textures (SHUTTER, FN1, FN2)
+    function createButtonFaceTexture(label, fontSize = 64, bright = false) {
+      const S = 512;
+      const c = document.createElement('canvas');
+      c.width = S;
+      c.height = S;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createRadialGradient(S * 0.46, S * 0.44, 16, S * 0.5, S * 0.5, S * 0.54);
+      grad.addColorStop(0.0, '#1f2228');
+      grad.addColorStop(0.72, '#17191e');
+      grad.addColorStop(1.0, '#121418');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, S, S);
+
+      // Fine MJF micro-speckle
+      const rand = makeRng(label.charCodeAt(0) * 313 + fontSize);
+      for (let i = 0; i < 1800; i++) {
+        const v = rand() > 0.5 ? 255 : 0;
+        ctx.fillStyle = `rgba(${v},${v},${v},0.025)`;
+        ctx.fillRect(rand() * S, rand() * S, 2, 2);
+      }
+
+      ctx.fillStyle = bright ? 'rgba(232, 240, 252, 0.90)' : 'rgba(182, 189, 200, 0.84)';
+      ctx.font = `600 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+      ctx.fillText(label, S / 2, S / 2);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4e. Authentic Rear I/O Silkscreen Texture (matching Tone Photographic TL-01 rear panel)
+    function createRearPanelTexture() {
+      const W = 1280;
+      const H = 360;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#1d2026';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle micro-grain
+      const rand = makeRng(55213);
+      for (let i = 0; i < 4200; i++) {
+        const v = rand() > 0.5 ? 255 : 0;
+        ctx.fillStyle = `rgba(${v},${v},${v},0.022)`;
+        ctx.fillRect(rand() * W, rand() * H, 2, 2);
+      }
+
+      // Subtle inset top divider groove line
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(48, 34);
+      ctx.lineTo(W - 48, 34);
+      ctx.stroke();
+
+      // Bold iconic slab-serif "tone" wordmark (left)
+      ctx.fillStyle = 'rgba(198, 204, 214, 0.78)';
+      ctx.font = '800 72px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('tone', 102, 118);
+
+      // Technical model & power rating copy
+      ctx.fillStyle = 'rgba(182, 189, 200, 0.66)';
+      ctx.font = '500 22px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText('toneLight TL-01 RGB Film Scanning Light', 284, 92);
+      ctx.fillStyle = 'rgba(162, 170, 182, 0.56)';
+      ctx.font = '400 19px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText('Modular RGBW + 880nm IR Optical System', 284, 122);
+      ctx.fillText('Input: USB PD 40 W (20V / 2A)  ·  Open API', 284, 150);
+
+      // Crisp port labels beneath each recessed I/O connector
+      ctx.fillStyle = 'rgba(184, 192, 204, 0.68)';
+      ctx.font = '600 18px Inter, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      const labels = [
+        ['RST', 252],
+        ['CAMERA', 346],
+        ['BOOT', 432],
+        ['USB-C · PC', 540],
+        ['USB-C · PD 40W', 716],
+        ['AUX', 892],
+        ['MOTOR', 1038]
+      ];
+      for (const [txt, lx] of labels) {
+        ctx.fillText(txt, lx, 314);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4f. Velvety Opal Optical Diffuser Luminous Surface Map
+    function createDiffuserTexture() {
+      const W = 512;
+      const H = 384;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, W * 0.58);
+      g.addColorStop(0.0, '#ffffff');
+      g.addColorStop(0.68, '#f5f6f8');
+      g.addColorStop(0.92, '#dfe3ea');
+      g.addColorStop(1.0, '#c2c8d2');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Ultra-fine optical frosted micro-diffusion grain
+      const rand = makeRng(77211);
+      for (let i = 0; i < 3200; i++) {
+        const v = rand() > 0.5 ? 255 : 225;
+        ctx.fillStyle = `rgba(${v},${v},${v},0.08)`;
+        ctx.fillRect(rand() * W, rand() * H, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4g. High-Density Aluminum MCPCB LED Array Board Texture (Exploded Layer 3)
+    function createLedBoardTexture() {
+      const W = 1024;
+      const H = 700;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      // High-reflectance white ceramic-coated aluminum MCPCB
+      ctx.fillStyle = '#eceff3';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle copper bus lines beneath white solder mask
+      ctx.strokeStyle = 'rgba(180, 188, 198, 0.58)';
+      ctx.lineWidth = 4;
+      for (let r = 0; r < 5; r++) {
+        const y = 110 + r * 120;
+        ctx.beginPath();
+        ctx.moveTo(64, y);
+        ctx.lineTo(W - 64, y);
+        ctx.stroke();
+      }
+      for (let col = 0; col < 8; col++) {
+        const x = 112 + col * 114;
+        ctx.beginPath();
+        ctx.moveTo(x, 66);
+        ctx.lineTo(x, H - 66);
+        ctx.stroke();
+      }
+
+      // Perimeter fiducial mounting screw pads
+      [[48, 48], [W - 48, 48], [48, H - 48], [W - 48, H - 48]].forEach(([fx, fy]) => {
+        ctx.fillStyle = '#d4b05c';
+        ctx.beginPath(); ctx.arc(fx, fy, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#252930';
+        ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Technical MCPCB silkscreen
+      ctx.fillStyle = 'rgba(42, 48, 58, 0.72)';
+      ctx.font = '700 20px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('TONELIGHT TL-01 · MCPCB AL-2.0', 92, 46);
+      ctx.textAlign = 'right';
+      ctx.fillText('RGB 630/525/460nm + 95 CRI + 880nm IR', W - 92, 46);
+      ctx.textAlign = 'center';
+      ctx.font = '600 17px monospace';
+      ctx.fillText('THERMAL CORE · 40W CONSTANT CURRENT MATRIX', W / 2, H - 28);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4h. Custom USB-C Main Control PCB Texture (Exploded Layer 4)
+    function createControlPcbTexture() {
+      const W = 1280;
+      const H = 920;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#0a1f19');
+      bg.addColorStop(0.5, '#0d261d');
+      bg.addColorStop(1, '#081712');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(34, 100, 74, 0.24)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < H; y += 26) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Gold ENIG traces
+      ctx.strokeStyle = '#dab35a';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const traces = [
+        [[220, 120], [220, 340], [420, 460], [620, 460]],
+        [[252, 120], [252, 324], [440, 434], [620, 434]],
+        [[560, 110], [560, 310], [640, 390], [640, 740]],
+        [[592, 110], [592, 296], [672, 376], [672, 740]],
+        [[720, 110], [720, 310], [860, 440], [1040, 440]],
+        [[980, 130], [980, 340], [880, 440], [880, 760]],
+        [[180, 780], [420, 780], [540, 660], [880, 660]],
+        [[180, 748], [404, 748], [524, 628], [880, 628]]
+      ];
+      for (const path of traces) {
+        ctx.beginPath();
+        path.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        for (const [x, y] of [path[0], path[path.length - 1]]) {
+          ctx.fillStyle = '#e8c978';
+          ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#07140f';
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Silkscreen markings
+      ctx.fillStyle = 'rgba(232, 244, 238, 0.74)';
+      ctx.font = '700 24px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('TONESCAN CTRL PCB REV 3.2', 88, 92);
+      ctx.font = '500 18px monospace';
+      ctx.fillText('U1 · STM32H7 MCU', 380, 372);
+      ctx.fillText('U2 · 5-CH LED CONST-I', 775, 372);
+      ctx.fillText('U3 · TMC2209 STEPPER DRV', 775, 608);
+      ctx.fillText('J1 · USB-C PD 40W', 450, 146);
+      ctx.fillText('J2 · MOTOR BUS', 920, 146);
+      ctx.fillText('FRONT ENCODER & RGB RING HEADER', 230, 846);
+
+      // Corner mounting holes
+      [[72, 72], [W - 72, 72], [72, H - 72], [W - 72, H - 72]].forEach(([fx, fy]) => {
+        ctx.fillStyle = '#e2be68';
+        ctx.beginPath(); ctx.arc(fx, fy, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#06110d';
+        ctx.beginPath(); ctx.arc(fx, fy, 11, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4i. Subtle CNC Aluminum Underside Laser Etching
+    function createBaseEtchingTexture() {
+      const W = 1024;
+      const H = 768;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(92, 98, 108, 0.34)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(110, 96, W - 220, H - 192, 46);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(64, 70, 80, 0.62)';
+      ctx.font = '800 58px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('tone', W / 2, H * 0.44);
+
+      ctx.fillStyle = 'rgba(72, 78, 88, 0.52)';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText('TONESCAN SYSTEM  ·  TL-01  ·  CNC 6061 ALUMINUM', W / 2, H * 0.56);
+      ctx.font = '500 17px monospace';
+      ctx.fillText('MODULAR RGBW + 880nm IR FILM SCANNING PLATFORM', W / 2, H * 0.63);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // 4j. Ultra-Crisp 35mm Translucent Amber Film Strip with 8 Vivid Color Reversal Frames & True Sprocket Cutouts
+    function create35mmFilmTextures() {
+      const FRAMES = 8;
+      const FW = 256;
+      const W = FRAMES * FW; // 2048 px seamless loop
+      const H = 512;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = W;
+      colorCanvas.height = H;
+      const ctx = colorCanvas.getContext('2d');
+
+      const alphaCanvas = document.createElement('canvas');
+      alphaCanvas.width = W;
+      alphaCanvas.height = H;
+      const aCtx = alphaCanvas.getContext('2d');
+
+      // Base alpha: slightly translucent film base (0.94), full black cutout (0.0) inside sprocket perforations
+      aCtx.fillStyle = '#f2f2f2';
+      aCtx.fillRect(0, 0, W, H);
+
+      // Rich translucent amber/orange film base across entire strip
+      const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+      baseGrad.addColorStop(0.0, '#b55e24');
+      baseGrad.addColorStop(0.16, '#d47936');
+      baseGrad.addColorStop(0.50, '#df8844');
+      baseGrad.addColorStop(0.84, '#d47936');
+      baseGrad.addColorStop(1.0, '#b55e24');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle photographic film grain across the amber border
+      const rand = makeRng(91827);
+      for (let i = 0; i < 6500; i++) {
+        const v = rand() > 0.5 ? 255 : 40;
+        ctx.fillStyle = `rgba(${v},${Math.round(v * 0.6)},20,0.035)`;
+        ctx.fillRect(rand() * W, rand() * H, 2, 2);
+      }
+
+      // Draw 8 distinct, artistic color reversal / slide frames!
+      const frameY = 104;
+      const frameH = 304;
+      const padX = 16;
+      const frameW = FW - padX * 2; // 224
+
+      for (let f = 0; f < FRAMES; f++) {
+        const fx = f * FW + padX;
+
+        // Crisp dark amber-black frame border mask around each reversal slide frame
+        ctx.fillStyle = '#241208';
+        ctx.fillRect(fx - 4, frameY - 4, frameW + 8, frameH + 8);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(fx, frameY, frameW, frameH);
+        ctx.clip();
+
+        if (f === 0) {
+          // Frame 01: Alpine Twilight Peaks & Turquoise Glacial Lake
+          const sky = ctx.createLinearGradient(fx, frameY, fx, frameY + frameH * 0.62);
+          sky.addColorStop(0.0, '#1e3568');
+          sky.addColorStop(0.55, '#c96254');
+          sky.addColorStop(1.0, '#f7b96b');
+          ctx.fillStyle = sky;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Distant peak
+          ctx.fillStyle = '#38466e';
+          ctx.beginPath();
+          ctx.moveTo(fx, frameY + 195);
+          ctx.lineTo(fx + 64, frameY + 88);
+          ctx.lineTo(fx + 132, frameY + 165);
+          ctx.lineTo(fx + 184, frameY + 72);
+          ctx.lineTo(fx + frameW, frameY + 185);
+          ctx.closePath();
+          ctx.fill();
+          // Snow sunlit faces
+          ctx.fillStyle = 'rgba(255, 228, 198, 0.72)';
+          ctx.beginPath();
+          ctx.moveTo(fx + 184, frameY + 72);
+          ctx.lineTo(fx + 214, frameY + 132);
+          ctx.lineTo(fx + 162, frameY + 138);
+          ctx.closePath();
+          ctx.fill();
+          // Turquoise reflection lake
+          const lake = ctx.createLinearGradient(fx, frameY + 185, fx, frameY + frameH);
+          lake.addColorStop(0.0, '#2ca3a8');
+          lake.addColorStop(1.0, '#133a4e');
+          ctx.fillStyle = lake;
+          ctx.fillRect(fx, frameY + 185, frameW, frameH - 185);
+          ctx.fillStyle = 'rgba(255, 206, 130, 0.36)';
+          for (let r = 0; r < 8; r++) {
+            ctx.fillRect(fx + 28 + r * 12, frameY + 202 + r * 11, 130 - r * 10, 4);
+          }
+        } else if (f === 1) {
+          // Frame 02: Red Desert Arch & Cobalt Noon Sky
+          const sky = ctx.createLinearGradient(fx, frameY, fx, frameY + frameH);
+          sky.addColorStop(0.0, '#1954a6');
+          sky.addColorStop(0.52, '#62a4df');
+          sky.addColorStop(1.0, '#f0d8a8');
+          ctx.fillStyle = sky;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Warm glowing sun
+          ctx.fillStyle = '#fff3cf';
+          ctx.beginPath(); ctx.arc(fx + 168, frameY + 68, 22, 0, Math.PI * 2); ctx.fill();
+          // Terracotta canyon sandstone mesas
+          ctx.fillStyle = '#b94c2c';
+          ctx.fillRect(fx, frameY + 190, frameW, 120);
+          ctx.fillStyle = '#d6683a';
+          ctx.beginPath();
+          ctx.moveTo(fx + 14, frameY + 230);
+          ctx.quadraticCurveTo(fx + 112, frameY + 58, fx + 210, frameY + 230);
+          ctx.lineTo(fx + 172, frameY + 230);
+          ctx.quadraticCurveTo(fx + 112, frameY + 118, fx + 52, frameY + 230);
+          ctx.closePath();
+          ctx.fill();
+          // Foreground shadow dunes
+          ctx.fillStyle = '#6c2918';
+          ctx.beginPath();
+          ctx.moveTo(fx, frameY + 250);
+          ctx.quadraticCurveTo(fx + 90, frameY + 218, fx + frameW, frameY + 266);
+          ctx.lineTo(fx + frameW, frameY + frameH);
+          ctx.lineTo(fx, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+        } else if (f === 2) {
+          // Frame 03: Coastal Crimson-Striped Lighthouse at Golden Hour
+          const sky = ctx.createLinearGradient(fx, frameY, fx, frameY + 200);
+          sky.addColorStop(0.0, '#2c3d68');
+          sky.addColorStop(0.58, '#d97c62');
+          sky.addColorStop(1.0, '#ffcf80');
+          ctx.fillStyle = sky;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Ocean horizon
+          ctx.fillStyle = '#1d4a68';
+          ctx.fillRect(fx, frameY + 196, frameW, 112);
+          // Rocky headland
+          ctx.fillStyle = '#2b2d34';
+          ctx.beginPath();
+          ctx.moveTo(fx + 62, frameY + 245);
+          ctx.lineTo(fx + 118, frameY + 178);
+          ctx.lineTo(fx + frameW, frameY + 214);
+          ctx.lineTo(fx + frameW, frameY + frameH);
+          ctx.lineTo(fx + 52, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+          // Lighthouse tower
+          ctx.fillStyle = '#f5f4ef';
+          ctx.beginPath();
+          ctx.moveTo(fx + 122, frameY + 192);
+          ctx.lineTo(fx + 132, frameY + 62);
+          ctx.lineTo(fx + 158, frameY + 62);
+          ctx.lineTo(fx + 168, frameY + 192);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#d43630';
+          ctx.fillRect(fx + 129, frameY + 96, 32, 26);
+          ctx.fillRect(fx + 125, frameY + 146, 40, 26);
+          // Glowing beacon beam
+          ctx.fillStyle = 'rgba(255, 245, 195, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(fx + 145, frameY + 56);
+          ctx.lineTo(fx, frameY + 18);
+          ctx.lineTo(fx, frameY + 94);
+          ctx.closePath();
+          ctx.fill();
+        } else if (f === 3) {
+          // Frame 04: Tokyo Rainy Neon Alley (Cinestill Halation Glow)
+          const night = ctx.createLinearGradient(fx, frameY, fx, frameY + frameH);
+          night.addColorStop(0.0, '#0a1224');
+          night.addColorStop(0.65, '#162038');
+          night.addColorStop(1.0, '#0d1018');
+          ctx.fillStyle = night;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Silhouetted buildings
+          ctx.fillStyle = '#121826';
+          ctx.fillRect(fx, frameY, 64, 230);
+          ctx.fillRect(fx + 156, frameY, 72, 230);
+          // Glowing cyan, magenta & amber neon signage
+          const neons = [
+            [fx + 18, frameY + 54, 34, 82, '#ff3a5c'],
+            [fx + 168, frameY + 42, 36, 98, '#28e5ff'],
+            [fx + 164, frameY + 152, 42, 30, '#ffb838'],
+            [fx + 78, frameY + 118, 66, 20, '#ff4d6d']
+          ];
+          for (const [nx, ny, nw, nh, col] of neons) {
+            ctx.fillStyle = col;
+            ctx.fillRect(nx, ny, nw, nh);
+            // Wet street vertical reflection
+            ctx.fillStyle = col + '55';
+            ctx.fillRect(nx, frameY + 232, nw, 68);
+          }
+          // Glowing street headlights
+          ctx.fillStyle = '#fff6dc';
+          ctx.beginPath(); ctx.arc(fx + 96, frameY + 216, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(fx + 132, frameY + 216, 10, 0, Math.PI * 2); ctx.fill();
+        } else if (f === 4) {
+          // Frame 05: Sunlit Minimalist Architectural Courtyard (Warm Ochre & Cobalt)
+          ctx.fillStyle = '#2560b4';
+          ctx.fillRect(fx, frameY, frameW, 130);
+          ctx.fillStyle = '#e8c494';
+          ctx.fillRect(fx, frameY + 92, 138, 212);
+          ctx.fillStyle = '#d47c48';
+          ctx.fillRect(fx + 138, frameY + 64, 92, 240);
+          // Crisp geometric shadow diagonal
+          ctx.fillStyle = 'rgba(32, 36, 54, 0.42)';
+          ctx.beginPath();
+          ctx.moveTo(fx, frameY + 188);
+          ctx.lineTo(fx + 138, frameY + 92);
+          ctx.lineTo(fx + 138, frameY + frameH);
+          ctx.lineTo(fx, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+          // Archway
+          ctx.fillStyle = '#1b263c';
+          ctx.beginPath();
+          ctx.arc(fx + 182, frameY + 196, 28, Math.PI, 0);
+          ctx.lineTo(fx + 210, frameY + frameH);
+          ctx.lineTo(fx + 154, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+        } else if (f === 5) {
+          // Frame 06: Vermilion Kyoto Torii Gates in Emerald Forest
+          const forest = ctx.createLinearGradient(fx, frameY, fx, frameY + frameH);
+          forest.addColorStop(0.0, '#143c2c');
+          forest.addColorStop(0.55, '#2b6a46');
+          forest.addColorStop(1.0, '#18241d');
+          ctx.fillStyle = forest;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Perspective stone walkway
+          ctx.fillStyle = '#9aa09a';
+          ctx.beginPath();
+          ctx.moveTo(fx + 94, frameY + 168);
+          ctx.lineTo(fx + 130, frameY + 168);
+          ctx.lineTo(fx + 198, frameY + frameH);
+          ctx.lineTo(fx + 26, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+          // Repeating vermilion torii gates receding in depth
+          const gates = [
+            { s: 0.46, y: 122, c: '#b82e1e' },
+            { s: 0.68, y: 92,  c: '#d93822' },
+            { s: 0.96, y: 54,  c: '#f04426' }
+          ];
+          for (const g of gates) {
+            const gw = 160 * g.s;
+            const gh = 210 * g.s;
+            const gx = fx + frameW / 2;
+            ctx.fillStyle = g.c;
+            ctx.fillRect(gx - gw * 0.42, frameY + g.y, 16 * g.s, gh);
+            ctx.fillRect(gx + gw * 0.42 - 16 * g.s, frameY + g.y, 16 * g.s, gh);
+            ctx.fillRect(gx - gw * 0.56, frameY + g.y, gw * 1.12, 16 * g.s);
+            ctx.fillRect(gx - gw * 0.46, frameY + g.y + 32 * g.s, gw * 0.92, 12 * g.s);
+            ctx.fillStyle = '#181a1e';
+            ctx.fillRect(gx - gw * 0.58, frameY + g.y - 6 * g.s, gw * 1.16, 7 * g.s);
+          }
+        } else if (f === 6) {
+          // Frame 07: Emerald Moss Waterfall & Sunbeam Mist
+          const cliff = ctx.createLinearGradient(fx, frameY, fx + frameW, frameY + frameH);
+          cliff.addColorStop(0.0, '#123026');
+          cliff.addColorStop(0.5, '#1d563f');
+          cliff.addColorStop(1.0, '#0c2426');
+          ctx.fillStyle = cliff;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Bright sunlit canopy
+          ctx.fillStyle = '#78c95a';
+          ctx.beginPath(); ctx.arc(fx + 44, frameY + 26, 56, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(fx + 186, frameY + 22, 62, 0, Math.PI * 2); ctx.fill();
+          // Silky white-cyan waterfall cascade
+          const wf = ctx.createLinearGradient(fx, frameY + 34, fx, frameY + 258);
+          wf.addColorStop(0.0, '#e8fbff');
+          wf.addColorStop(0.6, '#9ce8f5');
+          wf.addColorStop(1.0, '#3cb5c8');
+          ctx.fillStyle = wf;
+          ctx.fillRect(fx + 88, frameY + 34, 48, 224);
+          // Mist pool
+          ctx.fillStyle = 'rgba(210, 248, 255, 0.52)';
+          ctx.beginPath(); ctx.ellipse(fx + 112, frameY + 262, 74, 24, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Frame 08: Golden Autumn Avenue & Crimson Foliage
+          const sky = ctx.createLinearGradient(fx, frameY, fx, frameY + 180);
+          sky.addColorStop(0.0, '#2a5896');
+          sky.addColorStop(1.0, '#f4d28b');
+          ctx.fillStyle = sky;
+          ctx.fillRect(fx, frameY, frameW, frameH);
+          // Autumn gold & crimson tree canopies
+          const trees = [
+            [fx + 32, frameY + 118, 62, '#d84526'],
+            [fx + 190, frameY + 112, 66, '#e88224'],
+            [fx + 62, frameY + 148, 48, '#f5b832'],
+            [fx + 162, frameY + 146, 52, '#cc3a28']
+          ];
+          for (const [tx, ty, tr, tc] of trees) {
+            ctx.fillStyle = tc;
+            ctx.beginPath(); ctx.arc(tx, ty, tr, 0, Math.PI * 2); ctx.fill();
+          }
+          // Sunlit road vanishing point
+          ctx.fillStyle = '#3c3430';
+          ctx.beginPath();
+          ctx.moveTo(fx + 98, frameY + 184);
+          ctx.lineTo(fx + 126, frameY + 184);
+          ctx.lineTo(fx + 196, frameY + frameH);
+          ctx.lineTo(fx + 28, frameY + frameH);
+          ctx.closePath();
+          ctx.fill();
+          // Golden fallen leaves
+          ctx.fillStyle = '#f2aa36';
+          ctx.fillRect(fx, frameY + 216, 46, 90);
+          ctx.fillRect(fx + 178, frameY + 216, 48, 90);
+        }
+
+        ctx.restore();
+
+        // 8 Classic 35mm Sprocket Perforations along Top & Bottom Rebate Borders
+        const perfCount = 8;
+        const perfStep = FW / perfCount; // 32 px
+        const perfW = 16;
+        const perfH = 26;
+        for (let p = 0; p < perfCount; p++) {
+          const px = f * FW + p * perfStep + (perfStep - perfW) * 0.5;
+          // Top sprocket cutout
+          aCtx.fillStyle = '#000000';
+          aCtx.beginPath();
+          aCtx.roundRect(px, 24, perfW, perfH, 4);
+          aCtx.fill();
+          // Bottom sprocket cutout
+          aCtx.beginPath();
+          aCtx.roundRect(px, H - 24 - perfH, perfW, perfH, 4);
+          aCtx.fill();
+
+          // Subtle crisp dark edge around perforations in color map
+          ctx.strokeStyle = 'rgba(72, 32, 8, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(px - 1, 23, perfW + 2, perfH + 2, 4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(px - 1, H - 25 - perfH, perfW + 2, perfH + 2, 4);
+          ctx.stroke();
+        }
+
+        // Authentic Film Edge Markings (Frame Numbers & Stock Name)
+        ctx.fillStyle = 'rgba(255, 224, 152, 0.85)';
+        ctx.font = '700 20px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('TONE CHROME 400', f * FW + 22, 74);
+        ctx.textAlign = 'right';
+        ctx.fillText(`▸ ${String(f + 1).padStart(2, '0')}A`, (f + 1) * FW - 22, 74);
+
+        ctx.textAlign = 'center';
+        ctx.font = '700 21px monospace';
+        ctx.fillText(`${String(f + 1).padStart(2, '0')}   ·   ${String(f + 1).padStart(2, '0')}A`, f * FW + FW / 2, H - 74);
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.repeat.set(3.2, 1);
+      map.anisotropy = maxAniso;
+
+      const alphaMap = new THREE.CanvasTexture(alphaCanvas);
+      alphaMap.wrapS = THREE.RepeatWrapping;
+      alphaMap.wrapT = THREE.ClampToEdgeWrapping;
+      alphaMap.repeat.set(3.2, 1);
+      alphaMap.anisotropy = maxAniso;
+
+      return { map, alphaMap, framesPerTile: FRAMES };
+    }
+
+    const filmTexData = create35mmFilmTextures();
+
+    // -------------------------------------------------------------------------
+    // 5. Colorway Definitions & Flagship PBR Materials
+    // -------------------------------------------------------------------------
+    const COLORWAYS = {
+      black: {
+        name: 'MJF Matte Black',
+        housing:  { hex: '#1d1f24', metalness: 0.05, roughness: 0.84, env: 0.56 },
+        carrier:  { hex: '#191b1f', metalness: 0.05, roughness: 0.85, env: 0.54 },
+        base:     { hex: '#ced3da', metalness: 0.90, roughness: 0.24, env: 1.48 },
+        chamfer:  { hex: '#f4f8ff', metalness: 0.97, roughness: 0.11, env: 1.82 }
+      },
+      silver: {
+        name: 'Raw Anodized Silver',
+        housing:  { hex: '#C8CCD1', metalness: 0.68, roughness: 0.36, env: 1.24 },
+        carrier:  { hex: '#B4B9C1', metalness: 0.62, roughness: 0.40, env: 1.18 },
+        base:     { hex: '#dfe3e9', metalness: 0.92, roughness: 0.21, env: 1.54 },
+        chamfer:  { hex: '#ffffff', metalness: 0.97, roughness: 0.10, env: 1.86 }
+      },
+      graphite: {
+        name: 'Studio Graphite',
+        housing:  { hex: '#464A52', metalness: 0.28, roughness: 0.56, env: 0.88 },
+        carrier:  { hex: '#3a3e46', metalness: 0.24, roughness: 0.60, env: 0.84 },
+        base:     { hex: '#a8aeb8', metalness: 0.87, roughness: 0.27, env: 1.42 },
+        chamfer:  { hex: '#dce3ed', metalness: 0.95, roughness: 0.14, env: 1.76 }
+      }
+    };
+
+    const initFinish = COLORWAYS.black;
+
+    // Matte MJF Sintered Nylon Main Housing Material
+    const housingMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(initFinish.housing.hex),
+      metalness: initFinish.housing.metalness,
+      roughness: initFinish.housing.roughness,
+      roughnessMap: mjfMaps.roughMap,
+      bumpMap: mjfMaps.bumpMap,
+      bumpScale: 0.0046,
+      clearcoat: 0.02,
+      clearcoatRoughness: 0.84,
+      envMapIntensity: 0.56
+    });
+
+    // Modular toneCarrier MJF Nylon Frame Material
+    const carrierMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(initFinish.carrier.hex),
+      metalness: initFinish.carrier.metalness,
+      roughness: initFinish.carrier.roughness,
+      roughnessMap: mjfMaps.roughMap,
+      bumpMap: mjfMaps.bumpMap,
+      bumpScale: 0.0044,
+      clearcoat: 0.02,
+      clearcoatRoughness: 0.82,
+      envMapIntensity: 0.54
+    });
+
+    // Precision CNC Brushed Aluminum Baseplate Material
+    const baseAluminumMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(initFinish.base.hex),
+      metalness: initFinish.base.metalness,
+      roughness: initFinish.base.roughness,
+      roughnessMap: brushedMaps.roughMap,
+      bumpMap: brushedMaps.bumpMap,
+      bumpScale: 0.0024,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 1.48
+    });
+
+    // Diamond-Cut CNC Aluminum Chamfer Highlight Material
+    const chamferMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(initFinish.chamfer.hex),
+      metalness: initFinish.chamfer.metalness,
+      roughness: initFinish.chamfer.roughness,
+      clearcoat: 0.36,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.82
+    });
+
+    // Recessed Front Control Faceplate Matte Material
+    const frontFaceMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#191b20'),
+      metalness: 0.08,
+      roughness: 0.68,
+      roughnessMap: mjfMaps.roughMap,
+      bumpMap: mjfMaps.bumpMap,
+      bumpScale: 0.0022,
+      envMapIntensity: 0.75
+    });
+
+    // Recessed Cavity / Dark Optical Baffle Material
+    const cavityDarkMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#0a0c10'),
+      metalness: 0.16,
+      roughness: 0.86,
+      side: THREE.DoubleSide
+    });
+
+    // Matte-Black Knurled Jog Dial & Carrier Knobs Material
+    const knurlMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#1a1c21'),
+      metalness: 0.14,
+      roughness: 0.62,
+      bumpMap: knurlBumpMap,
+      bumpScale: 0.011,
+      clearcoat: 0.06,
+      clearcoatRoughness: 0.55,
+      envMapIntensity: 0.95
+    });
+
+    // Tactile Silicone Rollers & Anti-Slip Feet Material
+    const siliconeRollerMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#272a30'),
+      metalness: 0.04,
+      roughness: 0.86
+    });
+
+    const siliconeFootMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#14161a'),
+      metalness: 0.02,
+      roughness: 0.94
+    });
+
+    // Machined Stainless Steel Shafts, Timing Gears & USB-C Metal Shield
+    const steelMetalMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#cfd5de'),
+      metalness: 0.94,
+      roughness: 0.22,
+      envMapIntensity: 1.55
+    });
+
+    const usbcMetalMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#b6bcc6'),
+      metalness: 0.95,
+      roughness: 0.20,
+      envMapIntensity: 1.6
+    });
+
+    const darkAnodizedFrameMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#2d313a'),
+      metalness: 0.72,
+      roughness: 0.36,
+      roughnessMap: brushedMaps.roughMap,
+      envMapIntensity: 1.15
+    });
+
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#e2be64'),
+      metalness: 0.96,
+      roughness: 0.22,
+      envMapIntensity: 1.5
+    });
+
+    const copperCoilMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#c87438'),
+      metalness: 0.86,
+      roughness: 0.28
+    });
+
+    const icChipMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#14161a'),
+      metalness: 0.18,
+      roughness: 0.44
+    });
+
+    const rearPanelMat = new THREE.MeshStandardMaterial({
+      map: createRearPanelTexture(),
+      metalness: 0.08,
+      roughness: 0.72,
+      bumpMap: mjfMaps.bumpMap,
+      bumpScale: 0.0018
+    });
+
+    const ledBoardMat = new THREE.MeshStandardMaterial({
+      map: createLedBoardTexture(),
+      metalness: 0.16,
+      roughness: 0.42
+    });
+
+    const whiteReflectorMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#f2f4f7'),
+      metalness: 0.05,
+      roughness: 0.32
+    });
+
+    const pcbMat = new THREE.MeshStandardMaterial({
+      map: createControlPcbTexture(),
+      metalness: 0.24,
+      roughness: 0.45,
+      envMapIntensity: 0.98
+    });
+
+    const pcbEdgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#0c2119'),
+      metalness: 0.18,
+      roughness: 0.62
+    });
+
+    const baseEtchMat = new THREE.MeshStandardMaterial({
+      map: createBaseEtchingTexture(),
+      transparent: true,
+      roughness: 0.55,
+      metalness: 0.25,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2
+    });
+
+    // Multi-Spectral Luminous Diffuser Material (pure emissive backlit slab so studio key lights never wash out spectral RGB/IR saturation)
+    const diffuserTex = createDiffuserTexture();
+    const diffuserMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#08080a'),
+      emissive: new THREE.Color('#fff0d8'),
+      emissiveMap: diffuserTex,
+      emissiveIntensity: 1.42,
+      roughness: 0.34,
+      metalness: 0.0,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.18
+    });
+
+    // Front Lower Translucent Light-Guide Bar Material
+    const frontBarMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#0a0a0c'),
+      emissive: new THREE.Color('#fff0d8'),
+      emissiveIntensity: 1.35,
+      roughness: 0.30,
+      metalness: 0.02,
+      envMapIntensity: 0.18
+    });
+
+    // Iconic RGB Ring Button Luminous Materials (Red, Green, Blue rings from Tone Photographic reference)
+    const rgbRingMats = [
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#cc2824'),
+        emissive: new THREE.Color('#ff221e'),
+        emissiveIntensity: 1.05,
+        roughness: 0.32,
+        metalness: 0.04
+      }),
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#18a846'),
+        emissive: new THREE.Color('#14de54'),
+        emissiveIntensity: 1.05,
+        roughness: 0.32,
+        metalness: 0.04
+      }),
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#2448cc'),
+        emissive: new THREE.Color('#2458ff'),
+        emissiveIntensity: 1.10,
+        roughness: 0.32,
+        metalness: 0.04
+      })
+    ];
+
+    // Status Indicator LED Materials (Shutter Amber, Jog Status, 3 Channel Preset Dots)
+    const shutterLedMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#d4902a'),
+      emissive: new THREE.Color('#ffb234'),
+      emissiveIntensity: 1.45,
+      roughness: 0.24
+    });
+
+    const jogLedMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#c8d8f0'),
+      emissive: new THREE.Color('#ffebd0'),
+      emissiveIntensity: 1.45,
+      roughness: 0.24
+    });
+
+    const channelDotMats = [0, 1, 2].map((idx) => new THREE.MeshStandardMaterial({
+      color: new THREE.Color(idx === 0 ? '#dbe8ff' : '#1b1f27'),
+      emissive: new THREE.Color(idx === 0 ? '#dceaff' : '#000000'),
+      emissiveIntensity: idx === 0 ? 1.85 : 0.0,
+      roughness: 0.26
+    }));
+
+    // 35mm Backlit Translucent Amber Film Strip Material (with true sprocket cutouts!)
+    const filmStripMat = new THREE.MeshPhysicalMaterial({
+      map: filmTexData.map,
+      alphaMap: filmTexData.alphaMap,
+      alphaTest: 0.45,
+      color: new THREE.Color('#ffffff'),
+      emissive: new THREE.Color('#ffe8c8'),
+      emissiveMap: filmTexData.map,
+      emissiveIntensity: 0.56,
+      roughness: 0.20,
+      metalness: 0.02,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.14,
+      side: THREE.DoubleSide
+    });
+
+    const transitionTargets = [
+      { mat: housingMat,      key: 'housing' },
+      { mat: carrierMat,      key: 'carrier' },
+      { mat: baseAluminumMat, key: 'base' },
+      { mat: chamferMat,      key: 'chamfer' }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 6. Precision Industrial 3D Model — Tone Photographic toneScan System
+    //    5-Layer Vertical Architecture (Zero Clipping in Assembled & Exploded)
+    // -------------------------------------------------------------------------
+    const BODY_W = 2.94;       // ~176 mm toneLight width
+    const BODY_D = 2.20;       // ~132 mm toneLight depth
+    const WIN_W = 2.06;        // Top multi-spectral window width
+    const WIN_D = 1.38;        // Top multi-spectral window depth
+
+    const model = new THREE.Group();
+    const MODEL_BASE_Y = 0.0;
+    model.position.y = MODEL_BASE_Y;
+    scene.add(model);
+
+    // 5 Precision Vertical Exploded Layers
+    const layerCarrier = new THREE.Group(); // Layer 1: Light Hood & Modular 35mm/120 Carrier + 35mm Film Strip
+    const layerMotor   = new THREE.Group(); // Layer 2: Silicone Roller Drive & Micro Stepper Motor Module
+    const layerOptics  = new THREE.Group(); // Layer 3: Optical Diffuser Plate & RGBW + 880nm IR LED Board
+    const layerHousing = new THREE.Group(); // Layer 4: Matte MJF Nylon Housing & USB-C Main Control PCB
+    const layerBase    = new THREE.Group(); // Layer 5: CNC Machined Brushed Aluminum Baseplate & Anti-Slip Feet
+    model.add(layerBase, layerHousing, layerOptics, layerMotor, layerCarrier);
+
+    // Sub-groups for clean internal breathing separation during Exploded View
+    const diffuserSubGroup = new THREE.Group();
+    const ledBoardSubGroup = new THREE.Group();
+    layerOptics.add(ledBoardSubGroup, diffuserSubGroup);
+
+    const controlPcbSubGroup = new THREE.Group();
+    layerHousing.add(controlPcbSubGroup);
+
+    function roundedRectShape(w, h, r, cx = 0, cy = 0) {
+      const s = new THREE.Shape();
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    function roundedRectPath(w, h, r, cx = 0, cy = 0) {
+      const p = new THREE.Path();
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+      p.moveTo(x + r, y);
+      p.lineTo(x + w - r, y);
+      p.quadraticCurveTo(x + w, y, x + w, y + r);
+      p.lineTo(x + w, y + h - r);
+      p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      p.lineTo(x + r, y + h);
+      p.quadraticCurveTo(x, y + h, x, y + h - r);
+      p.lineTo(x, y + r);
+      p.quadraticCurveTo(x, y, x + r, y);
+      return p;
+    }
+
+    function applyPlanarXZUVs(geo, scaleW, scaleD) {
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        uv.setXY(i, (pos.getX(i) / scaleW) + 0.5, (pos.getZ(i) / scaleD) + 0.5);
+      }
+      uv.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // LAYER 5: CNC Machined Brushed Aluminum Baseplate + Chamfer + Silicone Feet
+    // =========================================================================
+    const BASE_W = 2.86;
+    const BASE_D = 2.12;
+    const BASE_R = 0.22;
+    const BASE_Y_BOT = -0.548;
+    const BASE_H = 0.114;
+
+    // Main precision CNC-milled brushed aluminum base slab
+    const baseShape = roundedRectShape(BASE_W - 0.03, BASE_D - 0.03, BASE_R);
+    const baseGeo = new THREE.ExtrudeGeometry(baseShape, {
+      depth: BASE_H - 0.024,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.015,
+      bevelSegments: 4,
+      curveSegments: 32
+    });
+    baseGeo.rotateX(-Math.PI / 2);
+    applyPlanarXZUVs(baseGeo, BASE_W, BASE_D);
+    const baseSlab = new THREE.Mesh(baseGeo, baseAluminumMat);
+    baseSlab.position.y = BASE_Y_BOT + 0.012;
+    layerBase.add(baseSlab);
+
+    // Bright diamond-cut CNC perimeter chamfer trim ring (catches key & rim light!)
+    const chamferRingShape = roundedRectShape(BASE_W + 0.004, BASE_D + 0.004, BASE_R + 0.008);
+    chamferRingShape.holes.push(roundedRectPath(BASE_W - 0.06, BASE_D - 0.06, BASE_R - 0.02));
+    const baseChamferGeo = new THREE.ExtrudeGeometry(chamferRingShape, {
+      depth: 0.016,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.006,
+      bevelSegments: 2,
+      curveSegments: 32
+    });
+    baseChamferGeo.rotateX(-Math.PI / 2);
+    const baseChamfer = new THREE.Mesh(baseChamferGeo, chamferMat);
+    baseChamfer.position.y = BASE_Y_BOT + 0.014;
+    layerBase.add(baseChamfer);
+
+    // Internal CNC-machined thermal heatsink fins & corner standoffs (revealed in Exploded View!)
+    for (let i = -5; i <= 5; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.024, 0.032), baseAluminumMat);
+      fin.position.set(0, BASE_Y_BOT + BASE_H + 0.012, i * 0.125);
+      layerBase.add(fin);
+    }
+
+    // 4 Machined Corner Bosses & Stainless Hex Fasteners
+    for (const sx of [-1.14, 1.14]) {
+      for (const sz of [-0.76, 0.76]) {
+        const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.038, 24), steelMetalMat);
+        boss.position.set(sx, BASE_Y_BOT + BASE_H + 0.019, sz);
+        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.044, 6), chamferMat);
+        screw.position.set(sx, BASE_Y_BOT + BASE_H + 0.022, sz);
+        layerBase.add(boss, screw);
+      }
+    }
+
+    // 4 Low-Profile Anti-Slip Silicone Corner Feet (bottom at y = -0.562)
+    for (const fx of [-1.10, 1.10]) {
+      for (const fz of [-0.74, 0.74]) {
+        const footRing = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.122, 0.008, 28), chamferMat);
+        footRing.position.set(fx, BASE_Y_BOT - 0.002, fz);
+        const footPad = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.112, 0.032, 28), siliconeFootMat);
+        footPad.position.set(fx, BASE_Y_BOT - 0.016, fz);
+        layerBase.add(footRing, footPad);
+      }
+    }
+
+    // Laser-etched underside nameplate
+    const baseEtchPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.72), baseEtchMat);
+    baseEtchPlane.rotation.x = Math.PI / 2;
+    baseEtchPlane.position.y = BASE_Y_BOT - 0.0015;
+    layerBase.add(baseEtchPlane);
+
+    // =========================================================================
+    // LAYER 4: Matte Charcoal MJF Nylon Housing + Angled Front Control Panel +
+    //          Rear Recessed USB-C I/O + Internal USB-C Main Control PCB
+    // =========================================================================
+    const SHELL_Y_BOT = -0.435;
+    const SHELL_Y_TOP = 0.225;
+    const SHELL_H = SHELL_Y_TOP - SHELL_Y_BOT; // 0.660
+
+    // 4a. Seamless 3D-Filleted Hollow MJF Nylon Outer Body (real open central optical bay!)
+    const BEV = 0.078;
+    const shellShape = roundedRectShape(BODY_W - BEV * 2, BODY_D - BEV * 2, 0.20);
+    shellShape.holes.push(roundedRectPath(WIN_W + 0.06, WIN_D + 0.06, 0.08));
+    const shellGeo = new THREE.ExtrudeGeometry(shellShape, {
+      depth: SHELL_H - BEV * 2,
+      bevelEnabled: true,
+      bevelThickness: BEV,
+      bevelSize: BEV,
+      bevelSegments: 6,
+      curveSegments: 32
+    });
+    shellGeo.rotateX(-Math.PI / 2);
+    applyPlanarXZUVs(shellGeo, BODY_W, BODY_D);
+    const shellMesh = new THREE.Mesh(shellGeo, housingMat);
+    shellMesh.position.y = SHELL_Y_BOT + BEV;
+    layerHousing.add(shellMesh);
+
+    // Subtle horizontal industrial parting seam groove on left & right walls (authentic to Image 4)
+    for (const sideX of [-BODY_W / 2 - 0.001, BODY_W / 2 + 0.001]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, BODY_D - 0.58), cavityDarkMat);
+      seam.position.set(sideX, SHELL_Y_BOT + SHELL_H * 0.48, 0);
+      layerHousing.add(seam);
+    }
+
+    // 4 Subtle Precision Magnetic Carrier Docking Alignment Targets on Top Deck Corners (Image 3)
+    for (const mx of [-1.22, 1.22]) {
+      for (const mz of [-0.84, 0.84]) {
+        const pinRing = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.030, 20), goldMat);
+        pinRing.rotation.x = -Math.PI / 2;
+        pinRing.position.set(mx, SHELL_Y_TOP + 0.0015, mz);
+        const pinDot = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.005, 18), darkAnodizedFrameMat);
+        pinDot.position.set(mx, SHELL_Y_TOP + 0.001, mz);
+        layerHousing.add(pinRing, pinDot);
+      }
+    }
+
+    // Recessed matte-black inner wall lining of the central optical window bay (stepped cleanly below top deck to prevent coplanar z-fighting)
+    const bayOuter = roundedRectShape(WIN_W + 0.075, WIN_D + 0.075, 0.08);
+    bayOuter.holes.push(roundedRectPath(WIN_W - 0.004, WIN_D - 0.004, 0.055));
+    const bayGeo = new THREE.ExtrudeGeometry(bayOuter, {
+      depth: 0.325,
+      bevelEnabled: false,
+      curveSegments: 24
+    });
+    bayGeo.rotateX(-Math.PI / 2);
+    const bayLiner = new THREE.Mesh(bayGeo, cavityDarkMat);
+    bayLiner.position.y = SHELL_Y_TOP - 0.338;
+    layerHousing.add(bayLiner);
+
+    // -------------------------------------------------------------------------
+    // 4b. Ergonomically Angled Front Control Panel ("前倾面板") — Images 1, 2, 3
+    //     SHUTTER · FN1 · R/G/B Illuminated Rings · FN2 · Knurled Jog Dial · Light Bar
+    // -------------------------------------------------------------------------
+    const FRONT_TILT = -0.135; // ~7.7° angled back/upward for tactile studio ergonomics
+    const frontPanelGroup = new THREE.Group();
+    frontPanelGroup.position.set(0, SHELL_Y_BOT + SHELL_H * 0.495, BODY_D / 2 - 0.025);
+    frontPanelGroup.rotation.x = FRONT_TILT;
+    layerHousing.add(frontPanelGroup);
+
+    const FP_W = 2.52;
+    const FP_H = 0.56;
+
+    // Outer raised MJF shroud lip framing the recessed front control faceplate
+    const shroudOuter = roundedRectShape(FP_W + 0.14, FP_H + 0.11, 0.16);
+    shroudOuter.holes.push(roundedRectPath(FP_W - 0.02, FP_H - 0.02, 0.12));
+    const shroudGeo = new THREE.ExtrudeGeometry(shroudOuter, {
+      depth: 0.072,
+      bevelEnabled: true,
+      bevelThickness: 0.014,
+      bevelSize: 0.012,
+      bevelSegments: 4,
+      curveSegments: 28
+    });
+    const shroudMesh = new THREE.Mesh(shroudGeo, housingMat);
+    shroudMesh.position.z = -0.020;
+    frontPanelGroup.add(shroudMesh);
+
+    // Recessed matte charcoal front faceplate backing
+    const fpBackShape = roundedRectShape(FP_W, FP_H, 0.12);
+    const fpBackGeo = new THREE.ExtrudeGeometry(fpBackShape, {
+      depth: 0.036,
+      bevelEnabled: false,
+      curveSegments: 28
+    });
+    const fpBackMesh = new THREE.Mesh(fpBackGeo, frontFaceMat);
+    fpBackMesh.position.z = 0.010;
+    frontPanelGroup.add(fpBackMesh);
+
+    // Front Lower Horizontal Diffused Optical Channel Light Bar (Image 1, 2, 3)
+    const barRecess = new THREE.Mesh(new RoundedBoxGeometry(2.14, 0.034, 0.018, 2, 0.008), cavityDarkMat);
+    barRecess.position.set(0, -0.228, 0.044);
+    const frontLightBar = new THREE.Mesh(new RoundedBoxGeometry(2.10, 0.022, 0.016, 3, 0.006), frontBarMat);
+    frontLightBar.position.set(0, -0.228, 0.050);
+    frontPanelGroup.add(barRecess, frontLightBar);
+
+    // Interactive Controls Collection (for Raycaster press & dial rotation)
+    const raycastControls = [];
+    const interactiveButtons = [];
+
+    function registerControlMesh(mesh, meta) {
+      mesh.userData.controlMeta = meta;
+      raycastControls.push(mesh);
+    }
+
+    // 1) SHUTTER Large Circular Tactile Button (left) + Amber Oval Status LED above
+    const SHUTTER_X = -0.94;
+    const BTN_Y = 0.018;
+    const BTN_BASE_Z = 0.046;
+
+    const shutterWell = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.156, 0.014, 36), cavityDarkMat);
+    shutterWell.rotation.x = Math.PI / 2;
+    shutterWell.position.set(SHUTTER_X, BTN_Y, BTN_BASE_Z);
+    frontPanelGroup.add(shutterWell);
+
+    const shutterGroup = new THREE.Group();
+    shutterGroup.position.set(SHUTTER_X, BTN_Y, BTN_BASE_Z + 0.016);
+    const shutterSide = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.145, 0.030, 36), frontFaceMat);
+    shutterSide.rotation.x = Math.PI / 2;
+    const shutterFaceMat = new THREE.MeshPhysicalMaterial({
+      map: createButtonFaceTexture('SHUTTER', 78, false),
+      roughness: 0.72,
+      metalness: 0.05,
+      bumpMap: mjfMaps.bumpMap,
+      bumpScale: 0.0018
+    });
+    const shutterFace = new THREE.Mesh(new THREE.CircleGeometry(0.138, 36), shutterFaceMat);
+    shutterFace.position.z = 0.0156;
+    shutterGroup.add(shutterSide, shutterFace);
+    frontPanelGroup.add(shutterGroup);
+
+    const shutterMeta = { type: 'button', id: 'shutter', label: 'SHUTTER', btnIndex: interactiveButtons.length };
+    interactiveButtons.push({
+      group: shutterGroup,
+      baseZ: shutterGroup.position.z,
+      travel: 0,
+      targetTravel: 0,
+      vel: 0,
+      releaseAt: 0
+    });
+    registerControlMesh(shutterSide, shutterMeta);
+    registerControlMesh(shutterFace, shutterMeta);
+
+    // Warm Amber Oval LED directly above SHUTTER
+    const shutterLedFrame = new THREE.Mesh(new RoundedBoxGeometry(0.058, 0.026, 0.012, 2, 0.008), cavityDarkMat);
+    shutterLedFrame.position.set(SHUTTER_X, BTN_Y + 0.195, BTN_BASE_Z + 0.002);
+    const shutterLedLens = new THREE.Mesh(new RoundedBoxGeometry(0.044, 0.016, 0.014, 2, 0.006), shutterLedMat);
+    shutterLedLens.position.set(SHUTTER_X, BTN_Y + 0.195, BTN_BASE_Z + 0.006);
+    frontPanelGroup.add(shutterLedFrame, shutterLedLens);
+
+    // 2) FN1 & FN2 Small Circular Function Buttons
+    function buildFnButton(xPos, label, id) {
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.014, 28), cavityDarkMat);
+      well.rotation.x = Math.PI / 2;
+      well.position.set(xPos, BTN_Y, BTN_BASE_Z);
+      frontPanelGroup.add(well);
+
+      const grp = new THREE.Group();
+      grp.position.set(xPos, BTN_Y, BTN_BASE_Z + 0.016);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.059, 0.028, 28), frontFaceMat);
+      body.rotation.x = Math.PI / 2;
+      const capMat = new THREE.MeshPhysicalMaterial({
+        map: createButtonFaceTexture(label, 148, true),
+        roughness: 0.65,
+        metalness: 0.06
+      });
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(0.055, 28), capMat);
+      cap.position.z = 0.0146;
+      grp.add(body, cap);
+      frontPanelGroup.add(grp);
+
+      const meta = { type: 'button', id, label, btnIndex: interactiveButtons.length };
+      interactiveButtons.push({
+        group: grp,
+        baseZ: grp.position.z,
+        travel: 0,
+        targetTravel: 0,
+        vel: 0,
+        releaseAt: 0
+      });
+      registerControlMesh(body, meta);
+      registerControlMesh(cap, meta);
+    }
+
+    buildFnButton(-0.62, 'FN1', 'fn1');
+    buildFnButton(0.47, 'FN2', 'fn2');
+
+    // 3) Iconic 3 Illuminated RGB Ring Buttons (Red, Green, Blue) + 3 Status Indicator Dots below
+    const RGB_XS = [-0.34, -0.075, 0.19];
+    const RGB_NAMES = ['Red Channel', 'Green Channel', 'Blue Channel'];
+
+    RGB_XS.forEach((rx, rIdx) => {
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.014, 32), cavityDarkMat);
+      well.rotation.x = Math.PI / 2;
+      well.position.set(rx, BTN_Y, BTN_BASE_Z);
+      frontPanelGroup.add(well);
+
+      const grp = new THREE.Group();
+      grp.position.set(rx, BTN_Y, BTN_BASE_Z + 0.018);
+
+      // Luminous colored translucent perimeter ring
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.018, 16, 36), rgbRingMats[rIdx]);
+      ring.position.z = 0.008;
+      // Matte black circular inner tactile dome
+      const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.068, 0.028, 32), frontFaceMat);
+      centerCap.rotation.x = Math.PI / 2;
+      centerCap.position.z = 0.002;
+
+      grp.add(ring, centerCap);
+      frontPanelGroup.add(grp);
+
+      const meta = { type: 'button', id: `rgb_${rIdx}`, label: RGB_NAMES[rIdx], btnIndex: interactiveButtons.length };
+      interactiveButtons.push({
+        group: grp,
+        baseZ: grp.position.z,
+        travel: 0,
+        targetTravel: 0,
+        vel: 0,
+        releaseAt: 0
+      });
+      registerControlMesh(ring, meta);
+      registerControlMesh(centerCap, meta);
+    });
+
+    // 3 Tiny Circular Preset/Channel Status LEDs centered below the RGB rings
+    [-0.17, -0.075, 0.02].forEach((dx, dIdx) => {
+      const dotBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.010, 20), cavityDarkMat);
+      dotBezel.rotation.x = Math.PI / 2;
+      dotBezel.position.set(dx, BTN_Y - 0.155, BTN_BASE_Z + 0.002);
+      const dotLens = new THREE.Mesh(new THREE.SphereGeometry(0.015, 16, 12), channelDotMats[dIdx]);
+      dotLens.scale.set(1, 1, 0.55);
+      dotLens.position.set(dx, BTN_Y - 0.155, BTN_BASE_Z + 0.006);
+      frontPanelGroup.add(dotBezel, dotLens);
+    });
+
+    // 4) Tactile Knurled Circular Jog Dial (Right) + Active Channel LED Indicator above
+    const JOG_X = 0.87;
+    const jogWell = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.188, 0.016, 40), cavityDarkMat);
+    jogWell.rotation.x = Math.PI / 2;
+    jogWell.position.set(JOG_X, BTN_Y - 0.006, BTN_BASE_Z);
+    frontPanelGroup.add(jogWell);
+
+    const jogDialGroup = new THREE.Group();
+    jogDialGroup.position.set(JOG_X, BTN_Y - 0.006, BTN_BASE_Z + 0.095);
+    frontPanelGroup.add(jogDialGroup);
+
+    // Main knurled cylindrical drum
+    const jogDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.172, 0.185, 48), knurlMat);
+    jogDrum.rotation.x = Math.PI / 2;
+    jogDialGroup.add(jogDrum);
+
+    // Physical 3D circumferential knurling ribs around the Jog Dial rim for razor-sharp macro silhouette!
+    const JOG_RIBS = 44;
+    const jogRibGeo = new THREE.BoxGeometry(0.009, 0.010, 0.158);
+    for (let i = 0; i < JOG_RIBS; i++) {
+      const ang = (i / JOG_RIBS) * Math.PI * 2;
+      const rib = new THREE.Mesh(jogRibGeo, knurlMat);
+      rib.position.set(Math.cos(ang) * 0.168, Math.sin(ang) * 0.168, 0.002);
+      rib.rotation.z = ang;
+      jogDialGroup.add(rib);
+    }
+
+    // Front chamfered metallic micro-ring + subtle index marker dot so rotation is visually unmistakable!
+    const jogFrontChamfer = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.008, 12, 44), darkAnodizedFrameMat);
+    jogFrontChamfer.position.z = 0.091;
+    const jogFaceCap = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.162, 0.012, 44), frontFaceMat);
+    jogFaceCap.rotation.x = Math.PI / 2;
+    jogFaceCap.position.z = 0.092;
+    const jogIndexTick = new THREE.Mesh(new RoundedBoxGeometry(0.014, 0.044, 0.008, 2, 0.003), chamferMat);
+    jogIndexTick.position.set(0, 0.112, 0.098);
+    jogDialGroup.add(jogFrontChamfer, jogFaceCap, jogIndexTick);
+
+    const jogMeta = { type: 'jog', id: 'jogDial', label: 'Jog Dial' };
+    registerControlMesh(jogDrum, jogMeta);
+    registerControlMesh(jogFaceCap, jogMeta);
+    registerControlMesh(jogFrontChamfer, jogMeta);
+
+    // Channel Status LED above-right of Jog Dial
+    const jogLedBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 20), cavityDarkMat);
+    jogLedBezel.rotation.x = Math.PI / 2;
+    jogLedBezel.position.set(JOG_X + 0.105, BTN_Y + 0.195, BTN_BASE_Z + 0.002);
+    const jogLedLens = new THREE.Mesh(new THREE.SphereGeometry(0.017, 16, 12), jogLedMat);
+    jogLedLens.scale.set(1, 1, 0.55);
+    jogLedLens.position.set(JOG_X + 0.105, BTN_Y + 0.195, BTN_BASE_Z + 0.006);
+    frontPanelGroup.add(jogLedBezel, jogLedLens);
+
+    // -------------------------------------------------------------------------
+    // 4c. Recessed Rear I/O Panel with Metal USB-C Ports, Camera Jack & Motor Bus (Image 4)
+    // -------------------------------------------------------------------------
+    const rearPanelGroup = new THREE.Group();
+    rearPanelGroup.position.set(0, SHELL_Y_BOT + SHELL_H * 0.49, -BODY_D / 2 - 0.004);
+    rearPanelGroup.rotation.y = Math.PI;
+    layerHousing.add(rearPanelGroup);
+
+    const RP_W = 2.48;
+    const RP_H = 0.54;
+    const rearShroud = roundedRectShape(RP_W + 0.14, RP_H + 0.10, 0.15);
+    rearShroud.holes.push(roundedRectPath(RP_W - 0.02, RP_H - 0.02, 0.10));
+    const rearShroudGeo = new THREE.ExtrudeGeometry(rearShroud, {
+      depth: 0.052,
+      bevelEnabled: true,
+      bevelThickness: 0.010,
+      bevelSize: 0.010,
+      bevelSegments: 3,
+      curveSegments: 24
+    });
+    const rearShroudMesh = new THREE.Mesh(rearShroudGeo, housingMat);
+    rearShroudMesh.position.z = -0.012;
+    rearPanelGroup.add(rearShroudMesh);
+
+    // Matte dark recessed rear I/O faceplate proudly clearing the outer MJF wall so "tone" & port silkscreens render razor-sharp
+    const rearPlate = new THREE.Mesh(new THREE.PlaneGeometry(RP_W, RP_H), rearPanelMat);
+    rearPlate.position.z = 0.016;
+    rearPanelGroup.add(rearPlate);
+
+    // Helper: Recessed Precision Metal USB-C Port
+    function buildRecessedUsbcPort(xPos, yPos) {
+      const grp = new THREE.Group();
+      grp.position.set(xPos, yPos, 0.020);
+
+      const outer = roundedRectShape(0.168, 0.068, 0.032);
+      outer.holes.push(roundedRectPath(0.140, 0.046, 0.022));
+      const bezelGeo = new THREE.ExtrudeGeometry(outer, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 2,
+        curveSegments: 20
+      });
+      const bezel = new THREE.Mesh(bezelGeo, usbcMetalMat);
+      bezel.position.z = -0.004;
+
+      const recess = new THREE.Mesh(new THREE.ShapeGeometry(roundedRectShape(0.138, 0.045, 0.022), 18), cavityDarkMat);
+      recess.position.z = 0.004;
+
+      const tongue = new THREE.Mesh(new RoundedBoxGeometry(0.104, 0.012, 0.014, 2, 0.003), icChipMat);
+      tongue.position.z = 0.007;
+
+      grp.add(bezel, recess, tongue);
+      for (let p = -3; p <= 3; p++) {
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.014, 0.006), goldMat);
+        pin.position.set(p * 0.012, 0, 0.011);
+        grp.add(pin);
+      }
+      return grp;
+    }
+
+    const PORT_Y = -0.108;
+    // RST micro-switch recess
+    const rstBox = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.056, 0.014), cavityDarkMat);
+    rstBox.position.set(-0.74, PORT_Y, 0.020);
+    const rstPin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.016, 16), steelMetalMat);
+    rstPin.rotation.x = Math.PI / 2;
+    rstPin.position.set(-0.74, PORT_Y, 0.022);
+    rearPanelGroup.add(rstBox, rstPin);
+
+    // CAMERA 2.5mm Shutter Release Metallic Jack
+    const camOuter = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 12, 28), steelMetalMat);
+    camOuter.position.set(-0.56, PORT_Y, 0.024);
+    const camHole = new THREE.Mesh(new THREE.CircleGeometry(0.028, 24), cavityDarkMat);
+    camHole.position.set(-0.56, PORT_Y, 0.021);
+    rearPanelGroup.add(camOuter, camHole);
+
+    // BOOT micro button
+    const bootBtn = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.054, 0.012), cavityDarkMat);
+    bootBtn.position.set(-0.40, PORT_Y, 0.020);
+    rearPanelGroup.add(bootBtn);
+
+    // Dual Recessed Metal USB-C Ports (PC Data + PD 40W Power)
+    rearPanelGroup.add(buildRecessedUsbcPort(-0.19, PORT_Y));
+    rearPanelGroup.add(buildRecessedUsbcPort(0.15, PORT_Y));
+
+    // AUX 4-Pin & MOTOR 6-Pin Modular Molex Connectors (matching Image 4)
+    function buildMotorHeader(xPos, cols) {
+      const w = cols * 0.044 + 0.036;
+      const h = 0.098;
+      const frame = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.022, 2, 0.006), cavityDarkMat);
+      frame.position.set(xPos, PORT_Y + 0.012, 0.021);
+      rearPanelGroup.add(frame);
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < 2; r++) {
+          const pin = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.016), goldMat);
+          pin.position.set(xPos - ((cols - 1) * 0.022) + c * 0.044, PORT_Y - 0.008 + r * 0.038, 0.025);
+          rearPanelGroup.add(pin);
+        }
+      }
+    }
+    buildMotorHeader(0.49, 2);
+    buildMotorHeader(0.77, 3);
+
+    // -------------------------------------------------------------------------
+    // 4d. Internal USB-C Main Control PCB (inside Layer 4, glides visibly clear during explode!)
+    // -------------------------------------------------------------------------
+    const PCB_Y = -0.355;
+    const pcbShape = roundedRectShape(2.44, 1.72, 0.14);
+    const pcbGeo = new THREE.ExtrudeGeometry(pcbShape, {
+      depth: 0.026,
+      bevelEnabled: false,
+      curveSegments: 24
+    });
+    pcbGeo.rotateX(-Math.PI / 2);
+    applyPlanarXZUVs(pcbGeo, 2.44, 1.72);
+    const controlPcb = new THREE.Mesh(pcbGeo, [pcbMat, pcbEdgeMat]);
+    controlPcb.position.y = PCB_Y;
+    controlPcbSubGroup.add(controlPcb);
+
+    // 3D Silicon ICs, Constant-Current Drivers, Inductors & Shielded USB-C Receptacles on Main PCB
+    const mcuChip = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.028, 0.28, 2, 0.006), icChipMat);
+    mcuChip.position.set(-0.22, PCB_Y + 0.038, -0.05);
+    const ledDrvChip = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.026, 0.20, 2, 0.005), icChipMat);
+    ledDrvChip.position.set(0.44, PCB_Y + 0.037, -0.08);
+    const stepperDrvChip = new THREE.Mesh(new RoundedBoxGeometry(0.20, 0.026, 0.20, 2, 0.005), icChipMat);
+    stepperDrvChip.position.set(0.44, PCB_Y + 0.037, 0.34);
+
+    // Shielded metal USB-C connectors soldered along the rear edge of the Control PCB
+    for (const ux of [-0.19, 0.15]) {
+      const usbShell = new THREE.Mesh(new RoundedBoxGeometry(0.175, 0.058, 0.19, 2, 0.008), usbcMetalMat);
+      usbShell.position.set(-ux, PCB_Y + 0.052, -0.78);
+      controlPcbSubGroup.add(usbShell);
+    }
+
+    // Power inductors & gold SMD passives
+    for (const [ix, iz] of [[-0.68, -0.35], [-0.68, -0.10], [0.78, -0.32], [0.78, -0.06]]) {
+      const coil = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.044, 0.11, 2, 0.008), darkAnodizedFrameMat);
+      coil.position.set(ix, PCB_Y + 0.046, iz);
+      controlPcbSubGroup.add(coil);
+    }
+    for (const [gx, gz] of [[-0.45, 0.42], [-0.18, 0.42], [0.08, 0.42], [0.82, 0.42]]) {
+      const smd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.035), goldMat);
+      smd.position.set(gx, PCB_Y + 0.034, gz);
+      controlPcbSubGroup.add(smd);
+    }
+
+    // Front button & rotary encoder flex header on PCB
+    const frontHeader = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.032, 0.08, 2, 0.006), icChipMat);
+    frontHeader.position.set(0, PCB_Y + 0.040, 0.72);
+    controlPcbSubGroup.add(mcuChip, ledDrvChip, stepperDrvChip, frontHeader);
+
+    // =========================================================================
+    // LAYER 3: Optical Diffuser Plate & High-Density R/G/B + 95 CRI + 880nm IR LED Board
+    // =========================================================================
+    const LED_BOARD_Y = -0.045;
+    const DIFFUSER_Y = 0.188;
+
+    // 3a. Aluminum-Core High-Density Multi-Spectral LED MCPCB
+    const ledBoardShape = roundedRectShape(WIN_W - 0.06, WIN_D - 0.06, 0.06);
+    const ledBoardGeo = new THREE.ExtrudeGeometry(ledBoardShape, {
+      depth: 0.034,
+      bevelEnabled: false,
+      curveSegments: 20
+    });
+    ledBoardGeo.rotateX(-Math.PI / 2);
+    applyPlanarXZUVs(ledBoardGeo, WIN_W - 0.06, WIN_D - 0.06);
+    const ledBoardMesh = new THREE.Mesh(ledBoardGeo, [ledBoardMat, steelMetalMat]);
+    ledBoardMesh.position.y = LED_BOARD_Y;
+    ledBoardSubGroup.add(ledBoardMesh);
+
+    // Specular white optical mixing chamber rim resting around LED array
+    const mixRimShape = roundedRectShape(WIN_W - 0.04, WIN_D - 0.04, 0.06);
+    mixRimShape.holes.push(roundedRectPath(WIN_W - 0.14, WIN_D - 0.14, 0.04));
+    const mixRimGeo = new THREE.ExtrudeGeometry(mixRimShape, {
+      depth: 0.075,
+      bevelEnabled: false,
+      curveSegments: 18
+    });
+    mixRimGeo.rotateX(-Math.PI / 2);
+    const mixRim = new THREE.Mesh(mixRimGeo, whiteReflectorMat);
+    mixRim.position.y = LED_BOARD_Y + 0.034;
+    ledBoardSubGroup.add(mixRim);
+
+    // 5-Channel High-Density SMD LED Emitter Matrix (40 individual physical LEDs that dynamically light per channel!)
+    const ledChannelMats = {
+      white: new THREE.MeshStandardMaterial({ color: '#fff8ea', emissive: '#ffeed2', emissiveIntensity: 2.2, roughness: 0.25 }),
+      red:   new THREE.MeshStandardMaterial({ color: '#ff4a42', emissive: '#ff241c', emissiveIntensity: 0.35, roughness: 0.25 }),
+      green: new THREE.MeshStandardMaterial({ color: '#38e674', emissive: '#12d856', emissiveIntensity: 0.35, roughness: 0.25 }),
+      blue:  new THREE.MeshStandardMaterial({ color: '#4278ff', emissive: '#1e58ff', emissiveIntensity: 0.35, roughness: 0.25 }),
+      ir:    new THREE.MeshStandardMaterial({ color: '#8a1228', emissive: '#7a081c', emissiveIntensity: 0.25, roughness: 0.25 })
+    };
+    const channelOrder = ['white', 'red', 'green', 'blue', 'ir'];
+    const smdBodyGeo = new THREE.BoxGeometry(0.084, 0.022, 0.084);
+    const smdDieGeo = new THREE.CylinderGeometry(0.032, 0.034, 0.014, 18);
+
+    const LED_COLS = 8;
+    const LED_ROWS = 5;
+    for (let r = 0; r < LED_ROWS; r++) {
+      const lz = -0.44 + (r / (LED_ROWS - 1)) * 0.88;
+      for (let col = 0; col < LED_COLS; col++) {
+        const lx = -0.76 + (col / (LED_COLS - 1)) * 1.52;
+        const chKey = channelOrder[(col + r * 2) % channelOrder.length];
+
+        const pkg = new THREE.Mesh(smdBodyGeo, whiteReflectorMat);
+        pkg.position.set(lx, LED_BOARD_Y + 0.043, lz);
+        const die = new THREE.Mesh(smdDieGeo, ledChannelMats[chKey]);
+        die.position.set(lx, LED_BOARD_Y + 0.053, lz);
+        ledBoardSubGroup.add(pkg, die);
+      }
+    }
+
+    // 3b. Uniform Opal Optical Diffusion Panel (seated flush in top window when assembled)
+    const diffShape = roundedRectShape(WIN_W - 0.01, WIN_D - 0.01, 0.055);
+    const diffGeo = new THREE.ExtrudeGeometry(diffShape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+      curveSegments: 24
+    });
+    diffGeo.rotateX(-Math.PI / 2);
+    applyPlanarXZUVs(diffGeo, WIN_W, WIN_D);
+    const diffuserMesh = new THREE.Mesh(diffGeo, diffuserMat);
+    diffuserMesh.position.y = DIFFUSER_Y;
+    diffuserSubGroup.add(diffuserMesh);
+
+    // Dynamic Multi-Spectral Backlight PointLight projecting upward onto 35mm film & carrier gate!
+    const opticalPanelLight = new THREE.PointLight(0xfff3e0, 2.2, 4.2, 1.8);
+    opticalPanelLight.position.set(0, DIFFUSER_Y + 0.24, 0);
+    diffuserSubGroup.add(opticalPanelLight);
+
+    // =========================================================================
+    // LAYER 2: Precision Silicone Roller Transport & Micro Stepper Motor Module
+    //          (Inspired directly by Images 1 & 6 — visible gears, rollers & stepper!)
+    // =========================================================================
+    const MOTOR_Y = 0.248;
+
+    // Anodized Aluminum Roller Drive Sub-Chassis Frame (open central light aperture so zero backlight blocked!)
+    const driveFrameShape = roundedRectShape(1.42, 0.84, 0.08);
+    driveFrameShape.holes.push(roundedRectPath(0.84, 0.56, 0.03));
+    const driveFrameGeo = new THREE.ExtrudeGeometry(driveFrameShape, {
+      depth: 0.042,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.006,
+      bevelSegments: 2,
+      curveSegments: 20
+    });
+    driveFrameGeo.rotateX(-Math.PI / 2);
+    const driveFrame = new THREE.Mesh(driveFrameGeo, darkAnodizedFrameMat);
+    driveFrame.position.y = MOTOR_Y;
+    layerMotor.add(driveFrame);
+
+    // Dual Precision Silicone Drive Rollers + Stainless Steel Shafts + CNC Toothed Timing Gears
+    const animatedRollers = [];
+    const animatedGears = [];
+
+    function createSpurGearMesh(radius, thickness, teeth = 18) {
+      const grp = new THREE.Group();
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.86, radius * 0.86, thickness, 28), steelMetalMat);
+      hub.rotation.x = Math.PI / 2;
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.34, radius * 0.34, thickness + 0.004, 18), cavityDarkMat);
+      bore.rotation.x = Math.PI / 2;
+      grp.add(hub, bore);
+
+      const toothGeo = new THREE.BoxGeometry(radius * 0.22, radius * 0.26, thickness * 0.92);
+      for (let t = 0; t < teeth; t++) {
+        const ang = (t / teeth) * Math.PI * 2;
+        const tooth = new THREE.Mesh(toothGeo, steelMetalMat);
+        tooth.position.set(Math.cos(ang) * (radius * 0.92), Math.sin(ang) * (radius * 0.92), 0);
+        tooth.rotation.z = ang + Math.PI / 2;
+        grp.add(tooth);
+      }
+      return grp;
+    }
+
+    for (const rx of [-0.52, 0.52]) {
+      const rollerGroup = new THREE.Group();
+      rollerGroup.position.set(rx, MOTOR_Y + 0.095, 0);
+
+      // Stainless steel drive axle running along Z across the 35mm film strip width
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.78, 20), steelMetalMat);
+      axle.rotation.x = Math.PI / 2;
+      rollerGroup.add(axle);
+
+      // Dual high-friction grooved silicone tire bands flanking the sprocket edges (never scratches emulsion!)
+      for (const rz of [-0.19, 0.19]) {
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.16, 28), siliconeRollerMat);
+        tire.rotation.x = Math.PI / 2;
+        tire.position.z = rz;
+        rollerGroup.add(tire);
+
+        // Micro traction ring groove
+        const groove = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.004, 8, 28), cavityDarkMat);
+        groove.position.z = rz;
+        rollerGroup.add(groove);
+      }
+
+      // Precision CNC silver toothed timing pulley/gear mounted cleanly on both ends (matching Image 6!)
+      const frontGear = createSpurGearMesh(0.078, 0.044, 18);
+      frontGear.position.z = 0.34;
+      const rearGear = createSpurGearMesh(0.068, 0.036, 16);
+      rearGear.position.z = -0.34;
+      rollerGroup.add(frontGear, rearGear);
+
+      layerMotor.add(rollerGroup);
+      animatedRollers.push(rollerGroup);
+
+      // Machined pillow-block bearing mounts holding the shaft
+      for (const bz of [-0.30, 0.30]) {
+        const bearing = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.11, 0.036, 2, 0.008), steelMetalMat);
+        bearing.position.set(rx, MOTOR_Y + 0.072, bz);
+        layerMotor.add(bearing);
+      }
+    }
+
+    // Timing Belt / Coupling Bar connecting left & right rear pulleys to the micro stepper motor
+    const timingBelt = new THREE.Mesh(new RoundedBoxGeometry(1.14, 0.028, 0.026, 2, 0.008), siliconeFootMat);
+    timingBelt.position.set(0, MOTOR_Y + 0.145, -0.34);
+    const timingBeltBot = new THREE.Mesh(new RoundedBoxGeometry(1.14, 0.022, 0.026, 2, 0.006), siliconeFootMat);
+    timingBeltBot.position.set(0, MOTOR_Y + 0.045, -0.34);
+    layerMotor.add(timingBelt, timingBeltBot);
+
+    // Compact Industrial Micro Stepper Motor Module (rear of carrier drive assembly)
+    const stepperGroup = new THREE.Group();
+    stepperGroup.position.set(0.0, MOTOR_Y + 0.095, -0.56);
+
+    const motorFrontBell = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.18, 0.055, 3, 0.012), darkAnodizedFrameMat);
+    motorFrontBell.position.z = 0.11;
+    const motorLamination = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.17, 0.16, 2, 0.008), steelMetalMat);
+    motorLamination.position.z = 0.0;
+    const motorRearBell = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.18, 0.055, 3, 0.012), darkAnodizedFrameMat);
+    motorRearBell.position.z = -0.11;
+    // Copper stator winding accent glimpses
+    const motorCoilAccent = new THREE.Mesh(new RoundedBoxGeometry(0.33, 0.06, 0.10, 2, 0.005), copperCoilMat);
+    // Drive pinion gear meshing with the timing belt
+    const motorPinion = createSpurGearMesh(0.052, 0.042, 12);
+    motorPinion.position.set(0, 0, 0.175);
+    animatedGears.push(motorPinion);
+
+    // Rear 4-pin Molex motor connector plug
+    const motorPlug = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.055, 0.05, 2, 0.006), whiteReflectorMat);
+    motorPlug.position.set(0, 0.02, -0.155);
+
+    stepperGroup.add(motorFrontBell, motorLamination, motorRearBell, motorCoilAccent, motorPinion, motorPlug);
+    layerMotor.add(stepperGroup);
+
+    // Tiny Optical Sprocket / Frame-Edge Sensor PCB adjacent to film gate
+    const sensorPcb = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.018, 0.11, 2, 0.004), pcbEdgeMat);
+    sensorPcb.position.set(-0.24, MOTOR_Y + 0.052, 0.34);
+    const sensorChip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.022, 0.042), goldMat);
+    sensorChip.position.set(-0.24, MOTOR_Y + 0.066, 0.34);
+    layerMotor.add(sensorPcb, sensorChip);
+
+    // =========================================================================
+    // LAYER 1: Light Hood & Modular 35mm/120 toneCarrier Frame + Feed/Exit Guide Trays
+    //          + Translucent Amber 35mm Color Reversal Film Strip (Images 1, 5 & 6)
+    // =========================================================================
+    const CARRIER_Y_BOT = 0.240;
+    const CARRIER_W = 1.54;
+    const CARRIER_D = 0.94;
+    const CARRIER_H = 0.355;
+    const GATE_W = 0.84;
+    const GATE_D = 0.52;
+
+    // 1a. Stepped Modular MJF Carrier Outer Block with Open Central Light Hood & Film Gate Aperture
+    function createCarrierRing(w, d, r, holeW, holeD, holeR, height, yPos) {
+      const s = roundedRectShape(w, d, r);
+      s.holes.push(roundedRectPath(holeW, holeD, holeR));
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: height,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.008,
+        bevelSegments: 3,
+        curveSegments: 24
+      });
+      g.rotateX(-Math.PI / 2);
+      applyPlanarXZUVs(g, w, d);
+      const m = new THREE.Mesh(g, carrierMat);
+      m.position.y = yPos;
+      return m;
+    }
+
+    // 3 signature horizontally stepped MJF layers (sleek low-profile matching Image 5 so backlit film shines right through gate!)
+    layerCarrier.add(createCarrierRing(CARRIER_W, CARRIER_D, 0.11, GATE_W + 0.07, GATE_D + 0.05, 0.03, 0.105, CARRIER_Y_BOT));
+    layerCarrier.add(createCarrierRing(CARRIER_W - 0.014, CARRIER_D - 0.012, 0.105, GATE_W + 0.035, GATE_D + 0.025, 0.025, 0.105, CARRIER_Y_BOT + 0.115));
+    layerCarrier.add(createCarrierRing(CARRIER_W - 0.028, CARRIER_D - 0.024, 0.10, GATE_W, GATE_D, 0.022, 0.115, CARRIER_Y_BOT + 0.230));
+
+    // Matte-black angled inner anti-reflection Light Hood Baffle lining the 35mm film gate!
+    const hoodBaffleOuter = roundedRectShape(GATE_W + 0.018, GATE_D + 0.018, 0.02);
+    hoodBaffleOuter.holes.push(roundedRectPath(GATE_W - 0.032, GATE_D - 0.032, 0.012));
+    const hoodBaffleGeo = new THREE.ExtrudeGeometry(hoodBaffleOuter, {
+      depth: 0.145,
+      bevelEnabled: false,
+      curveSegments: 16
+    });
+    hoodBaffleGeo.rotateX(-Math.PI / 2);
+    const hoodBaffle = new THREE.Mesh(hoodBaffleGeo, cavityDarkMat);
+    hoodBaffle.position.y = CARRIER_Y_BOT + 0.195;
+    layerCarrier.add(hoodBaffle);
+
+    // 1b. Signature Front Horizontal Ribbed/Fluted Apron + Tension Slot + White "tone" Badge (Image 5)
+    for (let i = 0; i < 5; i++) {
+      const rib = new THREE.Mesh(new RoundedBoxGeometry(CARRIER_W - 0.14, 0.020, 0.030, 2, 0.006), carrierMat);
+      rib.position.set(0, CARRIER_Y_BOT + 0.048 + i * 0.056, CARRIER_D / 2 + 0.004);
+      layerCarrier.add(rib);
+    }
+    // Crisp dark horizontal tension slot on front face
+    const frontSlot = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.016, 0.024), cavityDarkMat);
+    frontSlot.position.set(0, CARRIER_Y_BOT + 0.192, CARRIER_D / 2 + 0.014);
+    layerCarrier.add(frontSlot);
+
+    // Crisp white "tone" carrier badge cleanly positioned left of right advance knob (zero overlap!)
+    const badgeCanvas = document.createElement('canvas');
+    badgeCanvas.width = 256;
+    badgeCanvas.height = 96;
+    const bdgCtx = badgeCanvas.getContext('2d');
+    bdgCtx.fillStyle = '#181a1e';
+    bdgCtx.fillRect(0, 0, 256, 96);
+    bdgCtx.fillStyle = '#eef2f8';
+    bdgCtx.font = '800 56px Georgia, serif';
+    bdgCtx.textAlign = 'center';
+    bdgCtx.textBaseline = 'middle';
+    bdgCtx.fillText('tone', 128, 48);
+    const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+    badgeTex.colorSpace = THREE.SRGBColorSpace;
+    const carrierBadge = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.20, 0.074),
+      new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.55, metalness: 0.08 })
+    );
+    carrierBadge.position.set(0.22, CARRIER_Y_BOT + 0.058, CARRIER_D / 2 + 0.021);
+    layerCarrier.add(carrierBadge);
+
+    // Rear top cooling/alignment vent slots (matching Image 5 top edge!)
+    for (let v = -3; v <= 3; v++) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, 0.075), cavityDarkMat);
+      vent.position.set(v * 0.055, CARRIER_Y_BOT + CARRIER_H - 0.002, -CARRIER_D / 2 + 0.095);
+      layerCarrier.add(vent);
+    }
+
+    // 1c. Two Prominent Front Knurled Film-Advance / Tension Knobs (Image 5) — rotate with film advance!
+    const animatedCarrierKnobs = [];
+    for (const kx of [-0.57, 0.57]) {
+      const knobGrp = new THREE.Group();
+      knobGrp.position.set(kx, CARRIER_Y_BOT + 0.145, CARRIER_D / 2 + 0.102);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.055, 28), carrierMat);
+      stem.rotation.x = Math.PI / 2;
+      stem.position.z = -0.065;
+      knobGrp.add(stem);
+
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.128, 0.145, 36), knurlMat);
+      drum.rotation.x = Math.PI / 2;
+      knobGrp.add(drum);
+
+      // 20 crisp tactile vertical flutes matching Image 5's chunky camera-grade advance wheels
+      const fluteGeo = new THREE.BoxGeometry(0.014, 0.016, 0.125);
+      for (let f = 0; f < 20; f++) {
+        const ang = (f / 20) * Math.PI * 2;
+        const flute = new THREE.Mesh(fluteGeo, knurlMat);
+        flute.position.set(Math.cos(ang) * 0.120, Math.sin(ang) * 0.120, 0);
+        flute.rotation.z = ang;
+        knobGrp.add(flute);
+      }
+
+      const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.008, 10, 28), darkAnodizedFrameMat);
+      capRing.position.z = 0.074;
+      const capScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 6), steelMetalMat);
+      capScrew.rotation.x = Math.PI / 2;
+      capScrew.position.z = 0.074;
+      knobGrp.add(capRing, capScrew);
+
+      layerCarrier.add(knobGrp);
+      animatedCarrierKnobs.push(knobGrp);
+    }
+
+    // Rear Umbilical Motor Housing Shroud behind carrier
+    const rearMotorHood = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.28, 0.34, 4, 0.05), carrierMat);
+    rearMotorHood.position.set(0, CARRIER_Y_BOT + 0.15, -CARRIER_D / 2 - 0.12);
+    layerCarrier.add(rearMotorHood);
+
+    // 1d. Modular Left & Right Film Feed / Exit Guide Rail Trays (两侧进片/出片导轨托盘)
+    const FILM_Y = CARRIER_Y_BOT + 0.172;
+    const TRAY_LEN = 0.62;
+    const TRAY_D = 0.64;
+
+    for (const dir of [-1, 1]) {
+      const trayGrp = new THREE.Group();
+      trayGrp.position.set(dir * (CARRIER_W / 2 + TRAY_LEN / 2 - 0.04), FILM_Y - 0.024, 0);
+
+      // Smooth cantilevered matte-black guide tray floor
+      const trayFloor = new THREE.Mesh(new RoundedBoxGeometry(TRAY_LEN, 0.024, TRAY_D, 3, 0.008), carrierMat);
+      trayGrp.add(trayFloor);
+
+      // Raised upper & lower edge guide rails keeping the 35mm strip laser-aligned
+      for (const rz of [-0.275, 0.275]) {
+        const rail = new THREE.Mesh(new RoundedBoxGeometry(TRAY_LEN - 0.04, 0.056, 0.046, 2, 0.010), carrierMat);
+        rail.position.set(0, 0.024, rz);
+        trayGrp.add(rail);
+      }
+
+      // Gently angled anti-scratch entry/exit lip roller at outer end of tray
+      const endLip = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, TRAY_D - 0.06, 20), steelMetalMat);
+      endLip.rotation.x = Math.PI / 2;
+      endLip.position.set(dir * (TRAY_LEN / 2 - 0.02), 0.002, 0);
+      trayGrp.add(endLip);
+
+      layerCarrier.add(trayGrp);
+    }
+
+    // 1e. Translucent Amber 35mm Color Reversal Film Strip Passing Smoothly Through Gate & Trays
+    function create35mmFilmStripGeometry() {
+      const STRIP_LEN = 3.84;
+      const STRIP_W = 0.485; // 35mm scale proportion fitting cleanly between the 0.50 guide rails!
+      const segX = 96;
+      const segZ = 8;
+      const geo = new THREE.PlaneGeometry(STRIP_LEN, STRIP_W, segX, segZ);
+      geo.rotateX(-Math.PI / 2);
+
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const absX = Math.abs(x);
+        // Completely laser-flat inside the carrier film gate & trays (|x| <= 1.34);
+        // subtle organic natural film curve drooping gently outside the guide trays!
+        let yDrop = 0;
+        if (absX > 1.34) {
+          const t = (absX - 1.34) / (STRIP_LEN / 2 - 1.34);
+          yDrop = -0.145 * t * t;
+        }
+        pos.setY(i, yDrop);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const filmStripMesh = new THREE.Mesh(create35mmFilmStripGeometry(), filmStripMat);
+    filmStripMesh.position.set(0, FILM_Y, 0);
+    layerCarrier.add(filmStripMesh);
+
+    // Enable studio shadows across solid parts (excluding decals & glowing diffusers)
+    model.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    [baseEtchPlane, rearPlate, carrierBadge, diffuserMesh, frontLightBar, filmStripMesh].forEach((m) => {
+      m.castShadow = false;
+    });
+    [baseEtchPlane, diffuserMesh, frontLightBar].forEach((m) => {
+      m.receiveShadow = false;
+    });
+
+    // =========================================================================
+    // 3 Feature Hotspot Anchors on 3D Model
+    // =========================================================================
+    const anchors = {};
+
+    // Hotspot 1: Multi-Spectral Optical Window & Diffuser (front-left exposed luminous deck)
+    const opticsAnchor = new THREE.Object3D();
+    opticsAnchor.position.set(-0.86, DIFFUSER_Y + 0.07, 0.50);
+    diffuserSubGroup.add(opticsAnchor);
+    anchors.optics = { node: opticsAnchor, localNormal: new THREE.Vector3(-0.25, 0.9, 0.35).normalize() };
+
+    // Hotspot 2: Motorized Full-Auto Film Advance (front-right motorized carrier advance knob & exit tray)
+    const motorAnchor = new THREE.Object3D();
+    motorAnchor.position.set(0.84, CARRIER_Y_BOT + 0.24, 0.50);
+    layerCarrier.add(motorAnchor);
+    anchors.motor = { node: motorAnchor, localNormal: new THREE.Vector3(0.42, 0.48, 0.76).normalize() };
+
+    // Hotspot 3: CNC Aluminum Base & MJF Nylon Chassis (right-side CNC aluminum chamfer, zero overlap with front buttons!)
+    const chassisAnchor = new THREE.Object3D();
+    chassisAnchor.position.set(1.42, -0.44, -0.18);
+    layerHousing.add(chassisAnchor);
+    anchors.chassis = { node: chassisAnchor, localNormal: new THREE.Vector3(0.88, -0.12, 0.44).normalize() };
+
+    // -------------------------------------------------------------------------
+    // 7. Hotspots Configuration & Smooth Cinematic Camera Fly-To Engine
+    // -------------------------------------------------------------------------
+    const HOTSPOTS = [
+      {
+        num: '1',
+        tag: 'Multi-Spectral Optics',
+        title: 'RGB Trichromatic & 880nm IR Light',
+        desc: 'Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.',
+        anchor: anchors.optics,
+        camOffset: new THREE.Vector3(-1.35, 1.85, 2.05)
+      },
+      {
+        num: '2',
+        tag: 'Motorized Transport',
+        title: 'Motorized Full-Auto Film Advance',
+        desc: 'Tactile front buttons, jog dial, and silicone-roller carrier advance 35mm or 120 rolls hands-off via USB-C.',
+        anchor: anchors.motor,
+        camOffset: new THREE.Vector3(1.55, 0.96, 2.55)
+      },
+      {
+        num: '3',
+        tag: 'Precision Hardware',
+        title: 'CNC Aluminum & MJF Nylon Build',
+        desc: 'Precision-machined aluminum base paired with a durable MJF nylon housing designed for modular camera scanning rigs.',
+        anchor: anchors.chassis,
+        camOffset: new THREE.Vector3(1.55, 1.05, -3.55),
+        lookOffset: new THREE.Vector3(-1.15, 0.25, -0.45)
+      }
+    ];
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    let activeTween = null;
+
+    function flyTo(targetCamPos, targetLookAt, durationMs = 1050, easingFn = easeOutCubic) {
+      activeTween = {
+        startPos: camera.position.clone(),
+        endPos: targetCamPos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: targetLookAt.clone(),
+        startTime: performance.now(),
+        duration: durationMs,
+        easingFn
+      };
+      controls.enabled = false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. Killer Feature: Multi-Spectral Light Switching + Automatic Film Advance
+    //    5 Modes: 95 CRI White -> Red -> Green -> Blue -> 880nm IR Dust Scan
+    // -------------------------------------------------------------------------
+    const OPTICAL_MODES = [
+      {
+        name: '95 CRI White',
+        statusTitle: '95 CRI WHITE · FULL SPECTRUM',
+        headlinePrefix: '95 CRI White Preview',
+        sub: 'High-CRI 5200K daylight array · Natural color proofing & gate framing',
+        panelHex: '#0a0a0c',
+        emissiveHex: '#fff0d8',
+        emissiveInt: 1.42,
+        barHex: '#ffeed6',
+        barInt: 1.35,
+        lightHex: '#fff3e0',
+        lightInt: 2.25,
+        dotHex: '#ffebc9',
+        filmEmissiveHex: '#ffe8c8',
+        filmEmissiveInt: 0.64,
+        activeRing: -1,
+        ledDotIndex: 0,
+        activeLedChannel: 'white'
+      },
+      {
+        name: 'Red Channel',
+        statusTitle: 'TRICHROMATIC · RED 630NM',
+        headlinePrefix: 'RGB Trichromatic Capture',
+        sub: 'Narrowband 630nm Red LED array · Dedicated cyan dye layer capture',
+        panelHex: '#080404',
+        emissiveHex: '#ec100c',
+        emissiveInt: 1.32,
+        barHex: '#f51814',
+        barInt: 1.55,
+        lightHex: '#ff1e16',
+        lightInt: 3.1,
+        dotHex: '#ff423b',
+        filmEmissiveHex: '#ff2b1e',
+        filmEmissiveInt: 0.72,
+        activeRing: 0,
+        ledDotIndex: 0,
+        activeLedChannel: 'red'
+      },
+      {
+        name: 'Green Channel',
+        statusTitle: 'TRICHROMATIC · GREEN 525NM',
+        headlinePrefix: 'RGB Trichromatic Capture',
+        sub: 'Narrowband 525nm Green LED array · Dedicated magenta dye layer capture',
+        panelHex: '#040805',
+        emissiveHex: '#08cf48',
+        emissiveInt: 1.24,
+        barHex: '#10de52',
+        barInt: 1.45,
+        lightHex: '#12e658',
+        lightInt: 2.9,
+        dotHex: '#3ef07a',
+        filmEmissiveHex: '#18dc58',
+        filmEmissiveInt: 0.68,
+        activeRing: 1,
+        ledDotIndex: 1,
+        activeLedChannel: 'green'
+      },
+      {
+        name: 'Blue Channel',
+        statusTitle: 'TRICHROMATIC · BLUE 460NM',
+        headlinePrefix: 'RGB Trichromatic Capture',
+        sub: 'Narrowband 460nm Blue LED array · Dedicated yellow dye layer capture',
+        panelHex: '#04060c',
+        emissiveHex: '#144cff',
+        emissiveInt: 1.46,
+        barHex: '#205cff',
+        barInt: 1.58,
+        lightHex: '#1c58ff',
+        lightInt: 3.1,
+        dotHex: '#598eff',
+        filmEmissiveHex: '#2460ff',
+        filmEmissiveInt: 0.72,
+        activeRing: 2,
+        ledDotIndex: 2,
+        activeLedChannel: 'blue'
+      },
+      {
+        name: '880nm IR Dust Scan',
+        statusTitle: 'INFRARED · 880NM DUST SCAN',
+        headlinePrefix: '880nm IR Dust Scan',
+        sub: 'Deep-crimson 880nm infrared channel · Automated dust & scratch mapping',
+        panelHex: '#060203',
+        emissiveHex: '#660310',
+        emissiveInt: 0.92,
+        barHex: '#7d0616',
+        barInt: 1.32,
+        lightHex: '#8a081a',
+        lightInt: 2.0,
+        dotHex: '#c91c38',
+        filmEmissiveHex: '#6e0614',
+        filmEmissiveInt: 0.56,
+        activeRing: -2,
+        ledDotIndex: 2,
+        activeLedChannel: 'ir'
+      }
+    ];
+
+    const scanHud = document.getElementById('scanHud');
+    const scanDot = document.getElementById('scanDot');
+    const scanModeLabel = document.getElementById('scanModeLabel');
+    const scanHeadline = document.getElementById('scanHeadline');
+    const scanSub = document.getElementById('scanSub');
+    const channelChips = Array.from(document.querySelectorAll('.ch-chip'));
+
+    let currentModeIdx = 0;
+    let currentFrameNum = 1;
+    const TOTAL_FRAMES = 36;
+    const FRAME_UV_STEP = 1 / filmTexData.framesPerTile; // Exact 1-frame pitch = 0.125
+
+    // Smoothly interpolated optical & motorized transport states
+    const opticalState = {
+      panelColor: new THREE.Color(OPTICAL_MODES[0].panelHex),
+      emissiveColor: new THREE.Color(OPTICAL_MODES[0].emissiveHex),
+      emissiveInt: OPTICAL_MODES[0].emissiveInt,
+      barColor: new THREE.Color(OPTICAL_MODES[0].barHex),
+      barInt: OPTICAL_MODES[0].barInt,
+      lightColor: new THREE.Color(OPTICAL_MODES[0].lightHex),
+      lightInt: OPTICAL_MODES[0].lightInt,
+      filmEmissive: new THREE.Color(OPTICAL_MODES[0].filmEmissiveHex),
+      filmEmissiveInt: OPTICAL_MODES[0].filmEmissiveInt,
+      targetPanelColor: new THREE.Color(OPTICAL_MODES[0].panelHex),
+      targetEmissiveColor: new THREE.Color(OPTICAL_MODES[0].emissiveHex),
+      targetEmissiveInt: OPTICAL_MODES[0].emissiveInt,
+      targetBarColor: new THREE.Color(OPTICAL_MODES[0].barHex),
+      targetBarInt: OPTICAL_MODES[0].barInt,
+      targetLightColor: new THREE.Color(OPTICAL_MODES[0].lightHex),
+      targetLightInt: OPTICAL_MODES[0].lightInt,
+      targetFilmEmissive: new THREE.Color(OPTICAL_MODES[0].filmEmissiveHex),
+      targetFilmEmissiveInt: OPTICAL_MODES[0].filmEmissiveInt,
+      hudHideAt: 0,
+      hudOpen: false
+    };
+
+    const transportState = {
+      animating: false,
+      startTime: 0,
+      duration: 540,
+      fromUv: 0,
+      toUv: 0,
+      currentUv: 0,
+      fromRollerAngle: 0,
+      toRollerAngle: 0,
+      currentRollerAngle: 0,
+      jogFromAngle: 0,
+      jogToAngle: 0,
+      jogCurrentAngle: 0,
+      jogAnimating: false,
+      jogStartTime: 0,
+      jogDuration: 290
+    };
+
+    function applyOpticalTarget(modeIdx) {
+      const m = OPTICAL_MODES[modeIdx];
+      opticalState.targetPanelColor.set(m.panelHex);
+      opticalState.targetEmissiveColor.set(m.emissiveHex);
+      opticalState.targetEmissiveInt = m.emissiveInt;
+      opticalState.targetBarColor.set(m.barHex);
+      opticalState.targetBarInt = m.barInt;
+      opticalState.targetLightColor.set(m.lightHex);
+      opticalState.targetLightInt = m.lightInt;
+      opticalState.targetFilmEmissive.set(m.filmEmissiveHex);
+      opticalState.targetFilmEmissiveInt = m.filmEmissiveInt;
+
+      // Update front RGB ring emphasis & status LEDs
+      rgbRingMats.forEach((mat, idx) => {
+        if (m.activeRing === -1) {
+          mat.emissiveIntensity = 1.05;
+        } else if (m.activeRing === -2) {
+          mat.emissiveIntensity = 0.22;
+        } else {
+          mat.emissiveIntensity = idx === m.activeRing ? 2.45 : 0.42;
+        }
+      });
+
+      channelDotMats.forEach((mat, idx) => {
+        const on = idx === m.ledDotIndex;
+        mat.color.set(on ? '#eef4ff' : '#1b1f27');
+        mat.emissive.set(on ? m.dotHex : '#000000');
+        mat.emissiveIntensity = on ? 2.15 : 0.0;
+      });
+
+      jogLedMat.emissive.set(m.dotHex);
+      jogLedMat.emissiveIntensity = 1.95;
+
+      // Update internal MCPCB 5-channel LED array dies (dramatically visible in Exploded View!)
+      for (const chKey of Object.keys(ledChannelMats)) {
+        ledChannelMats[chKey].emissiveIntensity = chKey === m.activeLedChannel ? 3.2 : 0.14;
+      }
+
+      // Sync HUD pills & dot accent
+      document.documentElement.style.setProperty('--optical-accent', m.dotHex);
+      scanDot.style.background = m.dotHex;
+      scanDot.style.boxShadow = `0 0 12px ${m.dotHex}`;
+      channelChips.forEach((chip) => {
+        chip.classList.toggle('active', Number(chip.dataset.ch) === modeIdx);
+      });
+    }
+
+    function triggerCycleAndAdvance(controlMeta) {
+      dismissHint();
+      const now = performance.now();
+
+      // 1. Tactile Hardware Actuation (real button press-rebound OR knurled Jog Dial 1-notch click)
+      if (controlMeta.type === 'button') {
+        const b = interactiveButtons[controlMeta.btnIndex];
+        if (b) {
+          b.targetTravel = 0.022;
+          b.releaseAt = now + 150;
+        }
+      } else if (controlMeta.type === 'jog') {
+        transportState.jogFromAngle = transportState.jogCurrentAngle;
+        transportState.jogToAngle = transportState.jogToAngle - (Math.PI / 6); // 30 deg tactile detent notch
+        transportState.jogStartTime = now;
+        transportState.jogAnimating = true;
+      }
+
+      // 2. Cycle Multi-Spectral Optical Channel (5 Real Optical Modes in Order)
+      currentModeIdx = (currentModeIdx + 1) % OPTICAL_MODES.length;
+      applyOpticalTarget(currentModeIdx);
+
+      // 3. Smooth Motorized 1-Frame Film Advance (+ Synchronized Rollers, Gears & Knobs)
+      currentFrameNum = (currentFrameNum % TOTAL_FRAMES) + 1;
+      transportState.fromUv = transportState.currentUv;
+      transportState.toUv = transportState.toUv + FRAME_UV_STEP;
+      transportState.fromRollerAngle = transportState.currentRollerAngle;
+      transportState.toRollerAngle = transportState.toRollerAngle - Math.PI * 1.15;
+      transportState.startTime = now;
+      transportState.animating = true;
+
+      // 4. Minimalist Bottom Capture Status HUD Popup
+      const m = OPTICAL_MODES[currentModeIdx];
+      const frameStr = `${String(currentFrameNum).padStart(2, '0')}/${TOTAL_FRAMES}`;
+      scanModeLabel.textContent = m.statusTitle;
+      scanHeadline.textContent = `${m.headlinePrefix} — Frame ${frameStr}`;
+      scanSub.textContent = m.sub;
+
+      scanHud.classList.add('open');
+      scanHud.setAttribute('aria-hidden', 'false');
+      opticalState.hudOpen = true;
+      opticalState.hudHideAt = now + 4200;
+    }
+
+    // Raycaster Pointer Handling (Seamlessly coexists with OrbitControls dragging)
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function getHitControl(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(raycastControls, false);
+      if (hits.length > 0 && hits[0].object.userData.controlMeta) {
+        return hits[0].object.userData.controlMeta;
+      }
+      return null;
+    }
+
+    let downPointer = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const hitMeta = getHitControl(e.clientX, e.clientY);
+      downPointer = { x: e.clientX, y: e.clientY, hitMeta, moved: false };
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (downPointer) {
+        const dist = Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y);
+        if (dist > 6) downPointer.moved = true;
+        return;
+      }
+      if (e.pointerType === 'mouse' && !isDragging) {
+        const hoverMeta = getHitControl(e.clientX, e.clientY);
+        canvas.classList.toggle('ctrl-hover', Boolean(hoverMeta));
+      }
+    });
+
+    function finishPointer() {
+      if (downPointer && !downPointer.moved && downPointer.hitMeta) {
+        triggerCycleAndAdvance(downPointer.hitMeta);
+      }
+      downPointer = null;
+    }
+
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+
+    // -------------------------------------------------------------------------
+    // 9. Smooth Colorway Material Transition (420ms, synced across dock & store)
+    // -------------------------------------------------------------------------
+    let activeColorway = 'black';
+    let materialLerp = null;
+
+    const finishNameEl = document.getElementById('finishName');
+    const panelFinishEl = document.getElementById('panelFinish');
+    const swatchButtons = Array.from(document.querySelectorAll('.swatch'));
+
+    function switchColorway(key) {
+      if (!COLORWAYS[key] || key === activeColorway) return;
+      activeColorway = key;
+      const spec = COLORWAYS[key];
+
+      const snapshots = transitionTargets.map(({ mat, key: partKey }) => {
+        const dst = spec[partKey];
+        return {
+          mat,
+          fromColor: mat.color.clone(),
+          toColor: new THREE.Color(dst.hex),
+          fromMetal: mat.metalness,
+          toMetal: dst.metalness,
+          fromRough: mat.roughness,
+          toRough: dst.roughness,
+          fromEnv: mat.envMapIntensity,
+          toEnv: dst.env
+        };
+      });
+
+      materialLerp = {
+        startTime: performance.now(),
+        duration: 420,
+        snapshots
+      };
+
+      swatchButtons.forEach((btn) => {
+        const isCurrent = btn.dataset.key === key;
+        btn.classList.toggle('active', isCurrent);
+        btn.setAttribute('aria-pressed', String(isCurrent));
+      });
+
+      finishNameEl.classList.add('fading');
+      if (panelFinishEl) {
+        panelFinishEl.textContent = spec.name;
+      }
+      window.setTimeout(() => {
+        finishNameEl.textContent = spec.name;
+        finishNameEl.classList.remove('fading');
+      }, 150);
+    }
+
+    swatchButtons.forEach((btn) => {
+      btn.addEventListener('click', () => switchColorway(btn.dataset.key));
+    });
+
+    // -------------------------------------------------------------------------
+    // 10. Dark Studio / Light Store Theme Transition (600ms smooth lerp)
+    // -------------------------------------------------------------------------
+    const THEMES = {
+      dark: {
+        exposure: 1.14,
+        key: 2.45,
+        fill: 1.12,
+        rimCool: 2.75,
+        rimWarm: 1.75,
+        top: 1.45,
+        hemi: 0.34,
+        shadow: 0.36,
+        glow: 0.32,
+        contact: 0.62
+      },
+      light: {
+        exposure: 1.10,
+        key: 2.60,
+        fill: 1.45,
+        rimCool: 1.55,
+        rimWarm: 1.10,
+        top: 1.30,
+        hemi: 0.72,
+        shadow: 0.17,
+        glow: 0.0,
+        contact: 0.32
+      }
+    };
+
+    let activeTheme = 'dark';
+    let themeLerp = null;
+
+    const themeDarkBtn = document.getElementById('themeDark');
+    const themeLightBtn = document.getElementById('themeLight');
+
+    function setTheme(name) {
+      if (!THEMES[name] || name === activeTheme) return;
+      activeTheme = name;
+      const isLight = name === 'light';
+      document.body.classList.toggle('theme-light', isLight);
+      themeDarkBtn.setAttribute('aria-pressed', String(!isLight));
+      themeLightBtn.setAttribute('aria-pressed', String(isLight));
+
+      const dst = THEMES[name];
+      themeLerp = {
+        startTime: performance.now(),
+        duration: 600,
+        from: {
+          exposure: renderer.toneMappingExposure,
+          key: keyLight.intensity,
+          fill: fillLight.intensity,
+          rimCool: rimLightCool.intensity,
+          rimWarm: rimLightWarm.intensity,
+          top: topLight.intensity,
+          hemi: hemiLight.intensity,
+          shadow: shadowFloor.material.opacity,
+          glow: floorGlow.material.opacity,
+          contact: contactShadow.material.opacity
+        },
+        to: { ...dst }
+      };
+    }
+
+    themeDarkBtn.addEventListener('click', () => setTheme('dark'));
+    themeLightBtn.addEventListener('click', () => setTheme('light'));
+
+    // -------------------------------------------------------------------------
+    // 11. Toast, 5-Layer Vertical Exploded View, Store Split-View & Snapshot PNG
+    // -------------------------------------------------------------------------
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toastText');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const explodeBadge = document.getElementById('explodeBadge');
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastTextEl.textContent = message;
+      toastEl.classList.add('show');
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.classList.remove('show');
+        toastTimer = null;
+      }, 2400);
+    }
+
+    // 5-Layer Precision Vertical Axis Exploded View (Zero Clipping!)
+    const explodeBtn = document.getElementById('explodeBtn');
+    const explodeState = {
+      active: false,
+      value: 0,
+      from: 0,
+      to: 0,
+      t0: 0,
+      dur: 980,
+      animating: false
+    };
+
+    function applyExplode(p) {
+      // Layer 5: CNC Machined Aluminum Baseplate stays anchored smoothly above contact shadow floor
+      layerBase.position.y        = 0.00;
+      // Layer 4: Matte MJF Nylon Housing + USB-C Main Control PCB (PCB clearly floats visible between shell & CNC base!)
+      layerHousing.position.y     = 0.86 * p;
+      controlPcbSubGroup.position.y = -0.34 * p;
+      // Layer 3: Optical Diffuser Plate & RGBW + 880nm IR High-Density LED Board
+      layerOptics.position.y      = 1.42 * p;
+      diffuserSubGroup.position.y = 0.16 * p;
+      // Layer 2: Silicone Roller Advance Mechanism & Micro Stepper Motor Module
+      layerMotor.position.y       = 1.84 * p;
+      // Layer 1: Light Hood & Modular 35mm/120 Carrier Frame + 35mm Film Strip
+      layerCarrier.position.y     = 2.30 * p;
+    }
+
+    explodeBtn.addEventListener('click', () => {
+      dismissHint();
+      explodeState.active = !explodeState.active;
+      explodeBtn.setAttribute('aria-pressed', String(explodeState.active));
+      explodeBadge.classList.toggle('show', explodeState.active);
+      explodeBadge.setAttribute('aria-hidden', String(!explodeState.active));
+      explodeState.from = explodeState.value;
+      explodeState.to = explodeState.active ? 1 : 0;
+      explodeState.t0 = performance.now();
+      explodeState.animating = true;
+
+      if (activeHotspotIndex !== -1) {
+        closeHotspot(false);
+      }
+
+      if (explodeState.active) {
+        setAutoRotate(false);
+        const expView = getExplodedView();
+        flyTo(expView.position, expView.target, 1020, easeOutCubic);
+      } else {
+        const def = getDefaultView();
+        flyTo(def.position, def.target, 920, easeOutCubic);
+      }
+    });
+
+    // Store Split-View Toggle & Pre-Order CTA
+    const storeBtn = document.getElementById('storeBtn');
+    const storePanel = document.getElementById('storePanel');
+    const addToCartBtn = document.getElementById('addToCart');
+
+    storeBtn.addEventListener('click', () => {
+      dismissHint();
+      storeViewActive = !storeViewActive;
+      document.body.classList.toggle('store-view', storeViewActive);
+      storeBtn.setAttribute('aria-pressed', String(storeViewActive));
+      storePanel.setAttribute('aria-hidden', String(!storeViewActive));
+
+      if (activeHotspotIndex !== -1) {
+        openHotspot(activeHotspotIndex);
+      } else if (explodeState.active) {
+        const expView = getExplodedView();
+        flyTo(expView.position, expView.target, 700, easeOutCubic);
+      } else {
+        const def = getDefaultView();
+        flyTo(def.position, def.target, 700, easeOutCubic);
+      }
+    });
+
+    addToCartBtn.addEventListener('click', () => {
+      const finishLabel = COLORWAYS[activeColorway].name;
+      showToast(`Reserved — toneScan System · ${finishLabel} (£528)`);
+    });
+
+    // High-Res Transparent Studio PNG Snapshot
+    const snapshotBtn = document.getElementById('snapshotBtn');
+
+    function takeSnapshot() {
+      dismissHint();
+      const prevPR = renderer.getPixelRatio();
+      const stageProps = [shadowFloor, floorGlow, contactShadow];
+      const prevVis = stageProps.map((obj) => obj.visible);
+      stageProps.forEach((obj) => { obj.visible = false; });
+
+      const targetPR = Math.min(prevPR * 2, Math.max(1, 4096 / Math.max(stageW, 1)));
+      renderer.setClearColor(0x000000, 0);
+      renderer.setPixelRatio(targetPR);
+      renderer.setSize(stageW, stageH, false);
+      renderer.render(scene, camera);
+
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+
+      stageProps.forEach((obj, idx) => { obj.visible = prevVis[idx]; });
+      renderer.setPixelRatio(prevPR);
+      renderer.setSize(stageW, stageH, false);
+      renderer.render(scene, camera);
+
+      const link = document.createElement('a');
+      link.download = 'tonescan-system-studio.png';
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      flashOverlay.classList.add('flash');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          flashOverlay.classList.remove('flash');
+        });
+      });
+      showToast('Studio shot saved — tonescan-system-studio.png');
+    }
+
+    snapshotBtn.addEventListener('click', takeSnapshot);
+
+    // -------------------------------------------------------------------------
+    // 12. UI State, Hotspots & Controls
+    // -------------------------------------------------------------------------
+    const hintPill = document.getElementById('hintPill');
+    const hintText = document.getElementById('hintText');
+    const hotspotsLayer = document.getElementById('hotspots');
+    const hotspotButtons = Array.from(document.querySelectorAll('.hotspot'));
+    const infoCard = document.getElementById('infoCard');
+    const infoNum = document.getElementById('infoNum');
+    const infoTag = document.getElementById('infoTag');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDesc = document.getElementById('infoDesc');
+    const infoClose = document.getElementById('infoClose');
+    const autoRotateBtn = document.getElementById('autoRotateBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const hotspotBtn = document.getElementById('hotspotBtn');
+    const loaderVeil = document.getElementById('loaderVeil');
+
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+      hintText.textContent = 'Tap front buttons or Jog Dial · Drag to rotate';
+    }
+
+    let hintDismissed = false;
+    function dismissHint() {
+      if (hintDismissed) return;
+      hintDismissed = true;
+      hintPill.classList.add('gone');
+    }
+
+    function setAutoRotate(enabled) {
+      controls.autoRotate = enabled;
+      autoRotateBtn.setAttribute('aria-pressed', String(enabled));
+    }
+
+    let activeHotspotIndex = -1;
+    let hotspotsVisible = true;
+    let isDragging = false;
+    let hasUserOrbited = false;
+    let floatAmplitude = 1.0;
+
+    function openHotspot(index) {
+      const hs = HOTSPOTS[index];
+      if (!hs) return;
+      dismissHint();
+      setAutoRotate(false);
+      activeHotspotIndex = index;
+
+      hotspotButtons.forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+
+      controls.minDistance = 1.35;
+
+      model.updateWorldMatrix(true, true);
+      const worldPos = new THREE.Vector3();
+      hs.anchor.node.getWorldPosition(worldPos);
+
+      const aspect = getStageAspect();
+      const offsetScale = aspect < 0.72 ? Math.min(1.75, Math.max(1.25, 0.88 / aspect)) : 1.0;
+      const lookTarget = worldPos.clone();
+      if (hs.lookOffset) {
+        lookTarget.add(hs.lookOffset);
+      }
+      if (aspect < 0.72) {
+        lookTarget.y -= 0.14;
+      }
+      const camPos = lookTarget.clone().addScaledVector(hs.camOffset, offsetScale);
+      flyTo(camPos, lookTarget, 980, easeOutCubic);
+
+      infoNum.textContent = hs.num;
+      infoTag.textContent = hs.tag;
+      infoTitle.textContent = hs.title;
+      infoDesc.textContent = hs.desc;
+      infoCard.classList.add('open');
+      infoCard.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeHotspot(resetCamera = true) {
+      const wasOpen = activeHotspotIndex !== -1;
+      activeHotspotIndex = -1;
+      hotspotButtons.forEach((btn) => btn.classList.remove('active'));
+      infoCard.classList.remove('open');
+      infoCard.setAttribute('aria-hidden', 'true');
+      controls.minDistance = 2.0;
+
+      if (resetCamera && wasOpen) {
+        const def = explodeState.active ? getExplodedView() : getDefaultView();
+        flyTo(def.position, def.target, 920, easeOutCubic);
+      }
+    }
+
+    hotspotButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.hotspot);
+        if (idx === activeHotspotIndex) {
+          closeHotspot(true);
+        } else {
+          openHotspot(idx);
+        }
+      });
+    });
+
+    infoClose.addEventListener('click', () => closeHotspot(true));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeHotspotIndex !== -1) {
+        closeHotspot(true);
+      }
+    });
+
+    autoRotateBtn.addEventListener('click', () => {
+      dismissHint();
+      setAutoRotate(!controls.autoRotate);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      dismissHint();
+      closeHotspot(false);
+      if (explodeState.active) {
+        explodeState.active = false;
+        explodeBtn.setAttribute('aria-pressed', 'false');
+        explodeBadge.classList.remove('show');
+        explodeBadge.setAttribute('aria-hidden', 'true');
+        explodeState.from = explodeState.value;
+        explodeState.to = 0;
+        explodeState.t0 = performance.now();
+        explodeState.animating = true;
+      }
+      hasUserOrbited = false;
+      controls.minDistance = 2.0;
+      const def = getDefaultView();
+      flyTo(def.position, def.target, 950, easeOutCubic);
+    });
+
+    hotspotBtn.addEventListener('click', () => {
+      hotspotsVisible = !hotspotsVisible;
+      hotspotBtn.setAttribute('aria-pressed', String(hotspotsVisible));
+      hotspotsLayer.classList.toggle('hidden-hs', !hotspotsVisible);
+      if (!hotspotsVisible && activeHotspotIndex !== -1) {
+        closeHotspot(false);
+      }
+    });
+
+    controls.addEventListener('start', () => {
+      isDragging = true;
+      hasUserOrbited = true;
+      dismissHint();
+      setAutoRotate(false);
+    });
+
+    controls.addEventListener('end', () => {
+      isDragging = false;
+    });
+
+    ['pointerdown', 'wheel', 'touchstart'].forEach((evt) => {
+      canvas.addEventListener(evt, dismissHint, { passive: true });
+    });
+
+    function resize() {
+      const w = stage.clientWidth || window.innerWidth;
+      const h = stage.clientHeight || window.innerHeight;
+      if (w <= 0 || h <= 0) return;
+      stageW = w;
+      stageH = h;
+      camera.aspect = stageW / stageH;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(stageW, stageH, false);
+
+      if (!activeTween && activeHotspotIndex === -1 && !hasUserOrbited) {
+        const def = explodeState.active ? getExplodedView() : getDefaultView();
+        camera.position.copy(def.position);
+        controls.target.copy(def.target);
+        controls.update();
+      }
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resize).observe(stage);
+    }
+    window.addEventListener('resize', resize);
+
+    // -------------------------------------------------------------------------
+    // 13. Hotspot Projection & Main 60fps Animation Loop
+    // -------------------------------------------------------------------------
+    const tmpPos = new THREE.Vector3();
+    const tmpNormal = new THREE.Vector3();
+    const tmpToCam = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+    const clock = new THREE.Clock();
+    let firstFrameDone = false;
+
+    function updateHotspotsProjection() {
+      const w = stageW;
+      const h = stageH;
+
+      for (let i = 0; i < HOTSPOTS.length; i++) {
+        const hs = HOTSPOTS[i];
+        const btn = hotspotButtons[i];
+
+        hs.anchor.node.getWorldPosition(tmpPos);
+        hs.anchor.node.getWorldQuaternion(tmpQuat);
+        tmpNormal.copy(hs.anchor.localNormal).applyQuaternion(tmpQuat).normalize();
+        tmpToCam.subVectors(camera.position, tmpPos).normalize();
+        const facing = tmpNormal.dot(tmpToCam);
+
+        tmpPos.project(camera);
+
+        const x = (tmpPos.x * 0.5 + 0.5) * w;
+        const y = (-tmpPos.y * 0.5 + 0.5) * h;
+
+        const outOfSafeBounds =
+          i !== activeHotspotIndex &&
+          (x < 24 || x > w - 24 || y < 68 || y > h - 96);
+
+        if (tmpPos.z > 1 || outOfSafeBounds) {
+          btn.classList.add('offscreen');
+          continue;
+        }
+        btn.classList.remove('offscreen');
+        btn.classList.toggle('dim', facing < -0.15 && i !== activeHotspotIndex);
+        btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      }
+    }
+
+    function animate() {
+      const now = performance.now();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // 1. Subtle weighted studio micro-breathing (pauses during drag, hotspot focus, or explode)
+      const targetAmp = (isDragging || activeHotspotIndex !== -1 || explodeState.active) ? 0.0 : 1.0;
+      floatAmplitude += (targetAmp - floatAmplitude) * Math.min(1, dt * 4.5);
+      model.position.y = MODEL_BASE_Y + floatAmplitude * Math.sin(elapsed * 1.05) * 0.012;
+
+      // 2. Physical spring-damper depression & rebound for tactile front control buttons
+      for (const b of interactiveButtons) {
+        if (b.releaseAt > 0 && now >= b.releaseAt) {
+          b.targetTravel = 0;
+          b.releaseAt = 0;
+        }
+        const stiffness = b.targetTravel > b.travel ? 420 : 260;
+        const damping = 26;
+        const force = (b.targetTravel - b.travel) * stiffness;
+        b.vel += (force - b.vel * damping) * dt;
+        b.travel += b.vel * dt;
+        if (Math.abs(b.targetTravel - b.travel) < 0.0001 && Math.abs(b.vel) < 0.0005) {
+          b.travel = b.targetTravel;
+          b.vel = 0;
+        }
+        b.group.position.z = b.baseZ - THREE.MathUtils.clamp(b.travel, -0.003, 0.026);
+      }
+
+      // 3. Knurled Jog Dial smooth tactile detent rotation
+      if (transportState.jogAnimating) {
+        const raw = Math.min((now - transportState.jogStartTime) / transportState.jogDuration, 1);
+        const k = easeOutCubic(raw);
+        transportState.jogCurrentAngle = transportState.jogFromAngle + (transportState.jogToAngle - transportState.jogFromAngle) * k;
+        jogDialGroup.rotation.z = transportState.jogCurrentAngle;
+        if (raw >= 1) transportState.jogAnimating = false;
+      }
+
+      // 4. Motorized 35mm Film Advance + Synchronized Silicone Rollers, Timing Gears & Carrier Knobs
+      if (transportState.animating) {
+        const raw = Math.min((now - transportState.startTime) / transportState.duration, 1);
+        const k = easeInOutCubic(raw);
+        transportState.currentUv = transportState.fromUv + (transportState.toUv - transportState.fromUv) * k;
+        transportState.currentRollerAngle = transportState.fromRollerAngle + (transportState.toRollerAngle - transportState.fromRollerAngle) * k;
+
+        filmTexData.map.offset.x = transportState.currentUv;
+        filmTexData.alphaMap.offset.x = transportState.currentUv;
+
+        for (const roller of animatedRollers) {
+          roller.rotation.z = transportState.currentRollerAngle;
+        }
+        for (const gear of animatedGears) {
+          gear.rotation.z = -transportState.currentRollerAngle * 1.65;
+        }
+        for (const knob of animatedCarrierKnobs) {
+          knob.rotation.z = transportState.currentRollerAngle * 0.85;
+        }
+
+        if (raw >= 1) {
+          transportState.animating = false;
+        }
+      }
+
+      // 5. Real-Time Smooth Multi-Spectral Backlight Color & Emissive Interpolation
+      const optRate = Math.min(1, dt * 11);
+      opticalState.panelColor.lerp(opticalState.targetPanelColor, optRate);
+      opticalState.emissiveColor.lerp(opticalState.targetEmissiveColor, optRate);
+      opticalState.emissiveInt += (opticalState.targetEmissiveInt - opticalState.emissiveInt) * optRate;
+      opticalState.barColor.lerp(opticalState.targetBarColor, optRate);
+      opticalState.barInt += (opticalState.targetBarInt - opticalState.barInt) * optRate;
+      opticalState.lightColor.lerp(opticalState.targetLightColor, optRate);
+      opticalState.lightInt += (opticalState.targetLightInt - opticalState.lightInt) * optRate;
+      opticalState.filmEmissive.lerp(opticalState.targetFilmEmissive, optRate);
+      opticalState.filmEmissiveInt += (opticalState.targetFilmEmissiveInt - opticalState.filmEmissiveInt) * optRate;
+
+      const subtlePulse = 1.0 + Math.sin(elapsed * 2.2) * 0.025;
+      diffuserMat.color.copy(opticalState.panelColor);
+      diffuserMat.emissive.copy(opticalState.emissiveColor);
+      diffuserMat.emissiveIntensity = opticalState.emissiveInt * subtlePulse;
+
+      frontBarMat.emissive.copy(opticalState.barColor);
+      frontBarMat.emissiveIntensity = opticalState.barInt * subtlePulse;
+
+      opticalPanelLight.color.copy(opticalState.lightColor);
+      opticalPanelLight.intensity = opticalState.lightInt;
+
+      filmStripMat.emissive.copy(opticalState.filmEmissive);
+      filmStripMat.emissiveIntensity = opticalState.filmEmissiveInt;
+
+      // Auto-dismiss status micro-HUD cleanly after idle timeout
+      if (opticalState.hudOpen && now >= opticalState.hudHideAt) {
+        opticalState.hudOpen = false;
+        scanHud.classList.remove('open');
+        scanHud.setAttribute('aria-hidden', 'true');
+      }
+
+      // 6. Smooth Colorway Material Transition
+      if (materialLerp) {
+        const raw = Math.min((now - materialLerp.startTime) / materialLerp.duration, 1);
+        const k = easeInOutCubic(raw);
+        for (const s of materialLerp.snapshots) {
+          s.mat.color.lerpColors(s.fromColor, s.toColor, k);
+          s.mat.metalness = s.fromMetal + (s.toMetal - s.fromMetal) * k;
+          s.mat.roughness = s.fromRough + (s.toRough - s.fromRough) * k;
+          s.mat.envMapIntensity = s.fromEnv + (s.toEnv - s.fromEnv) * k;
+        }
+        if (raw >= 1) materialLerp = null;
+      }
+
+      // 7. Smooth Dark Studio / Light Store Lighting & Floor Transition
+      if (themeLerp) {
+        const raw = Math.min((now - themeLerp.startTime) / themeLerp.duration, 1);
+        const k = easeInOutCubic(raw);
+        const f = themeLerp.from;
+        const t = themeLerp.to;
+        renderer.toneMappingExposure = f.exposure + (t.exposure - f.exposure) * k;
+        keyLight.intensity = f.key + (t.key - f.key) * k;
+        fillLight.intensity = f.fill + (t.fill - f.fill) * k;
+        rimLightCool.intensity = f.rimCool + (t.rimCool - f.rimCool) * k;
+        rimLightWarm.intensity = f.rimWarm + (t.rimWarm - f.rimWarm) * k;
+        topLight.intensity = f.top + (t.top - f.top) * k;
+        hemiLight.intensity = f.hemi + (t.hemi - f.hemi) * k;
+        shadowFloor.material.opacity = f.shadow + (t.shadow - f.shadow) * k;
+        floorGlow.material.opacity = f.glow + (t.glow - f.glow) * k;
+        contactShadow.material.opacity = f.contact + (t.contact - f.contact) * k;
+        if (raw >= 1) themeLerp = null;
+      }
+
+      // 8. 5-Layer Vertical Exploded View Smooth Cubic Ease-Out Animation
+      if (explodeState.animating) {
+        const raw = Math.min((now - explodeState.t0) / explodeState.dur, 1);
+        const k = easeOutCubic(raw);
+        explodeState.value = explodeState.from + (explodeState.to - explodeState.from) * k;
+        applyExplode(explodeState.value);
+        if (raw >= 1) {
+          explodeState.value = explodeState.to;
+          applyExplode(explodeState.value);
+          explodeState.animating = false;
+        }
+      }
+
+      // 9. Camera Focus Tween or OrbitControls Update
+      if (activeTween) {
+        const raw = Math.min((now - activeTween.startTime) / activeTween.duration, 1);
+        const k = activeTween.easingFn(raw);
+        camera.position.lerpVectors(activeTween.startPos, activeTween.endPos, k);
+        controls.target.lerpVectors(activeTween.startTarget, activeTween.endTarget, k);
+        controls.update();
+        if (raw >= 1) {
+          activeTween = null;
+          controls.enabled = true;
+        }
+      } else {
+        controls.update();
+      }
+
+      // 10. Render 3D Scene
+      renderer.render(scene, camera);
+
+      // 11. Project 3D Hotspot Coordinates onto Viewport
+      if (hotspotsVisible) {
+        updateHotspotsProjection();
+      }
+
+      if (!firstFrameDone) {
+        firstFrameDone = true;
+        loaderVeil.classList.add('ready');
+      }
+    }
+
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>
