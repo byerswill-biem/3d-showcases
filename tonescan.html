@@ -3,24 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TONESCAN SYSTEM — Full-Auto RGB Film Scanning | Interactive 3D Showcase</title>
+  <title>toneScan — Darkroom Optical Lab · Full-Auto RGB Film Scanning</title>
   <style>
     :root {
-      --bg-center: #191d25;
-      --bg-mid: #101319;
-      --bg-edge: #07090c;
-      --glass-bg: rgba(18, 21, 27, 0.62);
-      --glass-bg-hover: rgba(32, 37, 48, 0.78);
-      --glass-border: rgba(255, 255, 255, 0.11);
-      --glass-border-strong: rgba(255, 255, 255, 0.24);
-      --text-primary: #f2f4f8;
-      --text-secondary: rgba(242, 244, 248, 0.66);
-      --text-muted: rgba(242, 244, 248, 0.46);
-      --accent: #ffffff;
-      --optical-accent: #ffeed6;
-      --radius-pill: 999px;
-      --radius-card: 20px;
+      --bg-void: #050506;
+      --surface-panel: rgba(10, 10, 13, 0.78);
+      --surface-panel-strong: rgba(12, 12, 16, 0.92);
+      --surface-chip: rgba(255, 255, 255, 0.045);
+      --surface-chip-hover: rgba(255, 255, 255, 0.095);
+      --hairline: rgba(255, 255, 255, 0.10);
+      --hairline-strong: rgba(255, 255, 255, 0.22);
+      --ink-primary: #f5f5f7;
+      --ink-secondary: rgba(245, 245, 247, 0.62);
+      --ink-muted: rgba(245, 245, 247, 0.38);
+      --spectral-accent: #ffeed6;
+      --spectral-glow: rgba(255, 232, 198, 0.45);
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-pill: 999px;
     }
 
     *, *::before, *::after {
@@ -29,44 +30,155 @@
       padding: 0;
     }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(ellipse 76% 72% at 50% 44%, var(--bg-center) 0%, var(--bg-mid) 50%, var(--bg-edge) 100%);
-      color: var(--text-primary);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    html {
+      background-color: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: var(--font-display);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior-y: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+      overflow-y: auto;
+      min-height: 100vh;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    /* Smooth Light Store Backdrop Layer */
-    .bg-light {
+    html.lab-locked,
+    body.lab-mode,
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    /* -----------------------------------------------------------------------
+       1. Pure Darkroom Multi-Spectral Ambient Glow Layers (GPU Composited)
+       ----------------------------------------------------------------------- */
+    .darkroom-glow {
       position: fixed;
       inset: 0;
       z-index: 0;
-      background: radial-gradient(ellipse 80% 75% at 50% 42%, #fafafa 0%, #f1f2f5 52%, #e5e8ee 100%);
-      opacity: 0;
       pointer-events: none;
-      transition: opacity 0.6s var(--ease-out);
+      overflow: hidden;
+      background-color: var(--bg-void);
     }
 
-    body.theme-light .bg-light {
+    .glow-layer {
+      position: absolute;
+      inset: -14%;
+      opacity: 0;
+      transition: opacity 0.95s var(--ease-out);
+      will-change: opacity;
+    }
+
+    .glow-layer.active {
       opacity: 1;
     }
 
-    /* 3D Interactive Stage Container */
+    /* Mode 0: 95 CRI Warm Tungsten White */
+    .glow-layer[data-mode="0"] {
+      background:
+        radial-gradient(ellipse 68% 58% at 52% 46%, rgba(255, 232, 198, 0.15) 0%, rgba(255, 214, 166, 0.055) 38%, rgba(5, 5, 6, 0) 74%),
+        radial-gradient(circle 42% at 64% 62%, rgba(255, 240, 218, 0.075) 0%, rgba(5, 5, 6, 0) 70%);
+    }
+
+    /* Mode 1: 630nm Trichromatic Red */
+    .glow-layer[data-mode="1"] {
+      background:
+        radial-gradient(ellipse 70% 60% at 52% 46%, rgba(235, 34, 26, 0.25) 0%, rgba(176, 18, 16, 0.085) 40%, rgba(5, 5, 6, 0) 74%),
+        radial-gradient(circle 40% at 34% 58%, rgba(255, 62, 42, 0.10) 0%, rgba(5, 5, 6, 0) 68%);
+    }
+
+    /* Mode 2: 525nm Trichromatic Green */
+    .glow-layer[data-mode="2"] {
+      background:
+        radial-gradient(ellipse 70% 60% at 52% 46%, rgba(22, 212, 92, 0.20) 0%, rgba(12, 138, 56, 0.07) 40%, rgba(5, 5, 6, 0) 74%),
+        radial-gradient(circle 40% at 66% 42%, rgba(44, 232, 114, 0.085) 0%, rgba(5, 5, 6, 0) 68%);
+    }
+
+    /* Mode 3: 460nm Trichromatic Blue */
+    .glow-layer[data-mode="3"] {
+      background:
+        radial-gradient(ellipse 70% 60% at 52% 46%, rgba(34, 98, 255, 0.25) 0%, rgba(18, 52, 190, 0.09) 40%, rgba(5, 5, 6, 0) 74%),
+        radial-gradient(circle 40% at 36% 44%, rgba(68, 132, 255, 0.10) 0%, rgba(5, 5, 6, 0) 68%);
+    }
+
+    /* Mode 4: 880nm Deep Crimson Darkroom Safelight */
+    .glow-layer[data-mode="4"] {
+      background:
+        radial-gradient(ellipse 72% 62% at 50% 48%, rgba(164, 8, 32, 0.30) 0%, rgba(98, 4, 20, 0.12) 42%, rgba(5, 5, 6, 0) 76%),
+        radial-gradient(circle 42% at 62% 60%, rgba(196, 16, 46, 0.11) 0%, rgba(5, 5, 6, 0) 68%);
+    }
+
+    .darkroom-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 84% 78% at 50% 48%, rgba(5, 5, 6, 0) 32%, rgba(5, 5, 6, 0.62) 78%, rgba(5, 5, 6, 0.94) 100%);
+    }
+
+    /* -----------------------------------------------------------------------
+       2. Monumental Behind-Scanner Hero Wordmark (z-index: 1, BEHIND Canvas)
+       ----------------------------------------------------------------------- */
+    .hero-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 34vh;
+      will-change: opacity, transform;
+      transition: filter 0.5s var(--ease-out);
+    }
+
+    body.lab-mode .hero-backdrop {
+      opacity: 0 !important;
+    }
+
+    .hero-wordmark {
+      font-family: var(--font-display);
+      font-size: clamp(72px, 18.5vw, 272px);
+      font-weight: 600;
+      letter-spacing: -0.055em;
+      line-height: 0.88;
+      white-space: nowrap;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.14) 56%, rgba(255, 255, 255, 0.02) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 24px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-wordmark-meta {
+      margin-top: clamp(8px, 1.4vh, 18px);
+      font-family: var(--font-mono);
+      font-size: clamp(9.5px, 0.85vw, 11.5px);
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: rgba(245, 245, 247, 0.24);
+    }
+
+    /* -----------------------------------------------------------------------
+       3. Fixed Three.js Viewport Stage & 1px SVG Engineering Callouts
+       ----------------------------------------------------------------------- */
     #stage {
       position: fixed;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 100%;
-      z-index: 1;
+      inset: 0;
+      z-index: 2;
       overflow: hidden;
-      transition: width 0.6s var(--ease-out), height 0.6s var(--ease-out);
     }
 
     #scene {
@@ -76,27 +188,144 @@
       height: 100%;
       display: block;
       outline: none;
-      cursor: grab;
-      touch-action: none;
+      cursor: default;
+      touch-action: pan-y;
     }
 
-    #scene:active {
+    body.orbit-unlocked #scene,
+    body.lab-mode #scene {
+      cursor: grab;
+    }
+
+    body.orbit-unlocked #scene:active,
+    body.lab-mode #scene:active {
       cursor: grabbing;
     }
 
     #scene.ctrl-hover {
-      cursor: pointer;
+      cursor: pointer !important;
     }
 
-    /* Initial Loading Veil */
+    /* Real-Time Projected 1px SVG Engineering Callouts Layer */
+    #archCallouts {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    #calloutSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .callout-line {
+      fill: none;
+      stroke: rgba(245, 245, 247, 0.36);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .callout-ring {
+      fill: none;
+      stroke: var(--spectral-accent);
+      stroke-width: 1;
+      opacity: 0.58;
+    }
+
+    .callout-dot {
+      fill: #f5f5f7;
+    }
+
+    #calloutLabels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .callout-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    .callout-label.align-left {
+      text-align: right;
+      align-items: flex-end;
+    }
+
+    .callout-label.align-right {
+      text-align: left;
+      align-items: flex-start;
+    }
+
+    .callout-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-primary);
+      text-shadow: 0 2px 14px rgba(5, 5, 6, 0.96);
+    }
+
+    .callout-idx {
+      color: var(--spectral-accent);
+      opacity: 0.92;
+    }
+
+    .callout-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      text-shadow: 0 2px 12px rgba(5, 5, 6, 0.96);
+    }
+
+    /* Compact Narrow-Screen Callout Mode */
+    #archCallouts.compact-callouts .callout-label {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(6, 6, 9, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    #archCallouts.compact-callouts .callout-head {
+      font-size: 8.5px;
+      letter-spacing: 0.08em;
+      gap: 4px;
+    }
+
+    #archCallouts.compact-callouts .callout-sub {
+      display: none;
+    }
+
+    /* -----------------------------------------------------------------------
+       4. Initial Darkroom Loading Veil
+       ----------------------------------------------------------------------- */
     .loader-veil {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 90;
       display: grid;
       place-items: center;
-      background: radial-gradient(ellipse 75% 70% at 50% 45%, var(--bg-center) 0%, var(--bg-edge) 100%);
-      transition: opacity 0.75s var(--ease-out), visibility 0.75s;
+      background: var(--bg-void);
+      transition: opacity 0.8s var(--ease-out), visibility 0.8s;
       pointer-events: none;
     }
 
@@ -113,18 +342,18 @@
     }
 
     .loader-mark {
-      font-size: 12.5px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
       letter-spacing: 0.36em;
       text-indent: 0.36em;
-      color: rgba(255, 255, 255, 0.88);
+      color: rgba(245, 245, 247, 0.78);
     }
 
     .loader-bar {
-      width: 108px;
-      height: 1.5px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 2px;
+      width: 96px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.12);
       overflow: hidden;
       position: relative;
     }
@@ -133,580 +362,737 @@
       content: "";
       position: absolute;
       inset: 0;
-      width: 45%;
-      background: linear-gradient(90deg, transparent, #ffffff, transparent);
-      animation: loaderSlide 1.1s ease-in-out infinite;
+      width: 42%;
+      background: linear-gradient(90deg, transparent, #f5f5f7, transparent);
+      animation: loaderSlide 1.05s ease-in-out infinite;
     }
 
     @keyframes loaderSlide {
       0% { transform: translateX(-110%); }
-      100% { transform: translateX(240%); }
+      100% { transform: translateX(250%); }
     }
 
-    /* Top-Left Brand Header */
-    .brand {
+    /* -----------------------------------------------------------------------
+       5. Minimal Top Navigation & Fixed Free 3D Lab Toggle
+       ----------------------------------------------------------------------- */
+    .top-nav {
       position: fixed;
-      top: max(28px, env(safe-area-inset-top));
-      left: max(32px, env(safe-area-inset-left));
-      z-index: 20;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .brand-eyebrow {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
-    }
-
-    .brand-title {
-      font-size: clamp(18px, 1.95vw, 23px);
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      line-height: 1.12;
-      color: var(--text-primary);
-      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
-    }
-
-    .brand-sub {
-      font-size: 12.5px;
-      font-weight: 400;
-      letter-spacing: 0.03em;
-      color: var(--text-secondary);
-      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.72);
-    }
-
-    /* Top-Right Theme & Store Actions */
-    .top-actions {
-      position: fixed;
-      top: max(26px, env(safe-area-inset-top));
-      right: max(32px, env(safe-area-inset-right));
-      z-index: 30;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .theme-toggle {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
-    }
-
-    .pill-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 13px;
-      border-radius: var(--radius-pill);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .pill-btn svg {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-    }
-
-    .pill-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .pill-btn[aria-pressed="true"] {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-
-    .pill-btn.standalone {
-      height: 40px;
-      padding: 0 15px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .pill-btn.standalone:hover {
-      background: var(--glass-bg-hover);
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-
-    .pill-btn.standalone[aria-pressed="true"] {
-      background: #ffffff;
-      border-color: #ffffff;
-      color: #0b0d12;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-    }
-
-    .pill-btn:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 2px;
-    }
-
-    /* Top-Right Interaction Hint Pill */
-    .hint {
-      position: fixed;
-      top: max(78px, calc(env(safe-area-inset-top) + 52px));
-      right: max(32px, env(safe-area-inset-right));
-      z-index: 20;
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 15px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(16px) saturate(140%);
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-      font-size: 11.5px;
-      font-weight: 450;
-      letter-spacing: 0.02em;
-      color: var(--text-secondary);
-      pointer-events: none;
-      transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out), background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease;
-    }
-
-    .hint svg {
-      width: 14px;
-      height: 14px;
-      opacity: 0.76;
-      flex-shrink: 0;
-    }
-
-    .hint.gone {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-
-    /* 3D Projected Hotspots Layer */
-    #hotspots {
-      position: absolute;
-      inset: 0;
-      z-index: 15;
-      pointer-events: none;
-      transition: opacity 0.35s var(--ease-out);
-    }
-
-    #hotspots.hidden-hs {
-      opacity: 0;
-    }
-
-    #hotspots.hidden-hs .hotspot {
-      pointer-events: none;
-    }
-
-    .hotspot {
-      position: absolute;
-      left: 0;
       top: 0;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.58);
-      background: rgba(16, 19, 25, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      pointer-events: auto;
-      padding: 0;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      transition: opacity 0.28s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-      will-change: transform, opacity;
-    }
-
-    .hotspot::after {
-      content: "";
-      position: absolute;
-      inset: -1px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-      animation: hotspotPulse 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-      pointer-events: none;
-    }
-
-    .hotspot:hover {
-      background: rgba(255, 255, 255, 0.24);
-      border-color: rgba(255, 255, 255, 0.94);
-    }
-
-    .hotspot.active {
-      background: #ffffff;
-      color: #0b0d12;
-      border-color: #ffffff;
-      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.5);
-    }
-
-    .hotspot.active::after {
-      animation: none;
-      opacity: 0;
-    }
-
-    .hotspot.dim {
-      opacity: 0.34;
-    }
-
-    .hotspot.dim:hover,
-    .hotspot.active {
-      opacity: 1;
-    }
-
-    .hotspot.offscreen {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .hotspot:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 3px;
-    }
-
-    @keyframes hotspotPulse {
-      0% { transform: scale(1); opacity: 0.65; }
-      70% { transform: scale(1.9); opacity: 0; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
-
-    /* Frosted-Glass Feature Info Card */
-    .info-card {
-      position: absolute;
-      right: max(28px, env(safe-area-inset-right));
-      top: 50%;
-      z-index: 25;
-      width: 332px;
-      padding: 22px 22px 20px;
-      border-radius: var(--radius-card);
-      background: rgba(16, 19, 25, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      backdrop-filter: blur(20px) saturate(155%);
-      -webkit-backdrop-filter: blur(20px) saturate(155%);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(18px, -50%, 0);
-      transition: opacity 0.38s var(--ease-out), transform 0.42s var(--ease-out), background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease;
-    }
-
-    .info-card.open {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translate3d(0, -50%, 0);
-    }
-
-    .info-card-top {
+      left: 0;
+      right: 0;
+      z-index: 40;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      padding: max(22px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 14px max(28px, env(safe-area-inset-left));
+      pointer-events: none;
     }
 
-    .info-badge {
+    .brand-link {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      padding: 2px 0;
+      text-shadow: 0 2px 18px rgba(5, 5, 6, 0.94);
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .brand-serif {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .brand-model {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .brand-telemetry {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 10.5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .spectral-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--spectral-accent);
+      box-shadow: 0 0 10px var(--spectral-accent);
+      transition: background-color 0.35s ease, box-shadow 0.35s ease;
+      flex-shrink: 0;
+    }
+
+    .lab-toggle-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-strong);
+      background: rgba(10, 10, 13, 0.72);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: background-color 0.28s var(--ease-out), border-color 0.28s var(--ease-out), color 0.28s var(--ease-out), transform 0.22s var(--ease-out), box-shadow 0.28s ease;
+    }
+
+    .lab-toggle-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .lab-toggle-btn:hover {
+      background: rgba(24, 24, 30, 0.88);
+      border-color: rgba(255, 255, 255, 0.38);
+      transform: translateY(-1px);
+    }
+
+    .lab-toggle-btn[aria-pressed="true"] {
+      background: #f5f5f7;
+      border-color: #f5f5f7;
+      color: #050506;
+      box-shadow: 0 10px 34px rgba(255, 255, 255, 0.16);
+    }
+
+    .lab-toggle-btn:focus-visible,
+    .spectral-pill:focus-visible,
+    .swatch:focus-visible,
+    .cta-primary:focus-visible {
+      outline: 2px solid #f5f5f7;
+      outline-offset: 2px;
+    }
+
+    /* -----------------------------------------------------------------------
+       6. Right-Side 35mm Film Sprocket Progress Rail
+       ----------------------------------------------------------------------- */
+    .film-rail {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      transition: opacity 0.4s var(--ease-out);
+    }
+
+    .rail-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .rail-frame-tag {
+      font-size: 8px;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+    }
+
+    .rail-frame-num {
+      font-size: 10px;
       font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink-primary);
+      transition: color 0.25s ease;
+    }
+
+    .rail-frame-num.tick-flash {
+      color: var(--spectral-accent);
+    }
+
+    .rail-strip {
+      position: relative;
+      width: 24px;
+      height: 204px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .rail-hairline {
+      position: relative;
+      width: 1px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .rail-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 100%;
+      background: var(--spectral-accent);
+      box-shadow: 0 0 8px var(--spectral-accent);
+      transform-origin: top center;
+      transform: scaleY(0);
+      will-change: transform;
+      transition: background-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .rail-cursor {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 7px;
+      height: 2px;
+      background: #f5f5f7;
+      box-shadow: 0 0 8px var(--spectral-accent);
+      transform: translate3d(-50%, 0, 0);
+      will-change: transform;
+    }
+
+    .rail-sprockets {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      right: 1px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .rail-sprocket {
+      width: 5px;
+      height: 3px;
+      border-radius: 1px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: transparent;
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .rail-sprocket.passed {
+      border-color: var(--spectral-accent);
+      background: var(--spectral-accent);
+      opacity: 0.72;
+    }
+
+    .rail-chapter-btn {
+      position: absolute;
+      left: -4px;
+      width: 18px;
+      height: 16px;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0;
+    }
+
+    .rail-chapter-btn::before {
+      content: "";
+      width: 5px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.30);
+      transition: width 0.25s var(--ease-out), background-color 0.25s ease;
+    }
+
+    .rail-chapter-btn:hover::before,
+    .rail-chapter-btn.active::before {
+      width: 9px;
+      background: var(--ink-primary);
+    }
+
+    .rail-chapter-tip {
+      position: absolute;
+      right: 26px;
+      font-family: var(--font-mono);
+      font-size: 9px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--text-secondary);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateX(4px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s var(--ease-out);
+      text-shadow: 0 2px 10px rgba(5, 5, 6, 0.95);
     }
 
-    .info-badge-num {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-      display: grid;
-      place-items: center;
-      font-size: 10.5px;
-      letter-spacing: 0;
+    .rail-chapter-btn:hover .rail-chapter-tip {
+      opacity: 1;
+      transform: translateX(0);
     }
 
-    .info-close {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    .rail-pct {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      pointer-events: none;
     }
 
-    .info-close:hover {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.25);
-      color: #ffffff;
+    body.lab-mode .rail-chapter-btn {
+      pointer-events: none;
+      opacity: 0.35;
     }
 
-    .info-title {
-      font-size: 16.5px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      line-height: 1.3;
-      color: #ffffff;
-      margin-bottom: 8px;
+    /* -----------------------------------------------------------------------
+       7. Story Mode Scroll Track & Fixed Chapter Editorial Overlays
+       ----------------------------------------------------------------------- */
+    .story-scroll-track {
+      position: relative;
+      height: 420vh;
+      width: 100%;
+      z-index: 3;
+      pointer-events: none;
     }
 
-    .info-desc {
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--text-secondary);
-      font-weight: 400;
+    .story-layers {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      transition: opacity 0.45s var(--ease-out);
     }
 
-    /* Multi-Spectral Capture & Film Advance Floating Status HUD */
-    .scan-hud {
+    body.lab-mode .story-layers {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    body.lab-mode .story-layers * {
+      pointer-events: none !important;
+    }
+
+    /* Chapter 01: Hero Bottom Scroll Cue */
+    .chapter-hero {
       position: absolute;
       left: 50%;
-      bottom: max(106px, calc(96px + env(safe-area-inset-bottom)));
-      z-index: 24;
-      width: min(468px, calc(100% - 32px));
-      padding: 13px 18px 14px;
-      border-radius: 18px;
-      background: rgba(14, 17, 23, 0.80);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      bottom: max(26px, calc(18px + env(safe-area-inset-bottom)));
+      transform: translate3d(-50%, 0, 0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      width: min(560px, calc(100vw - 48px));
+      will-change: opacity, transform;
+    }
+
+    .hero-caption {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      text-shadow: 0 2px 16px rgba(5, 5, 6, 0.9);
+    }
+
+    .scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .scroll-cue-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .scroll-cue-line {
+      position: relative;
+      width: 1px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .scroll-cue-line::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 14px;
+      background: linear-gradient(180deg, transparent, #f5f5f7);
+      animation: scrollPulse 1.9s var(--ease-out) infinite;
+    }
+
+    @keyframes scrollPulse {
+      0% { transform: translateY(-14px); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translateY(36px); opacity: 0; }
+    }
+
+    /* Chapter 02: Multi-Spectral Optics Left Editorial Block */
+    .chapter-optics {
+      position: absolute;
+      left: clamp(24px, 4.5vw, 72px);
+      top: 50%;
+      width: min(380px, 39vw);
       opacity: 0;
       pointer-events: none;
-      transform: translate3d(-50%, 14px, 0) scale(0.97);
-      transition: opacity 0.34s var(--ease-out), transform 0.38s var(--ease-out), background-color 0.4s ease, border-color 0.4s ease;
+      transform: translate3d(0, calc(-50% + 22px), 0);
+      will-change: opacity, transform;
     }
 
-    .scan-hud.open {
-      opacity: 1;
-      transform: translate3d(-50%, 0, 0) scale(1);
+    .chapter-optics.interactive {
+      pointer-events: auto;
     }
 
-    .scan-hud-top {
+    .chapter-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--spectral-accent);
+      margin-bottom: 12px;
+      transition: color 0.35s ease;
+    }
+
+    .chapter-title {
+      font-size: clamp(30px, 3.6vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.036em;
+      line-height: 1.06;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+      text-shadow: 0 6px 32px rgba(5, 5, 6, 0.8);
+    }
+
+    .chapter-body {
+      font-size: 14.5px;
+      line-height: 1.58;
+      letter-spacing: -0.005em;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+      max-width: 36ch;
+    }
+
+    /* 5-Channel Spectral Switcher Capsules */
+    .spectral-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 20px;
+    }
+
+    .spectral-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline);
+      background: rgba(12, 12, 16, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color 0.24s ease, background-color 0.24s ease, color 0.24s ease, transform 0.2s var(--ease-out), box-shadow 0.28s ease;
+    }
+
+    .spectral-pill:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.26);
+      color: var(--ink-primary);
+      transform: translateY(-1px);
+    }
+
+    .spectral-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .spectral-pill[data-mode="0"] .spectral-pill-dot { background: #fff0d8; }
+    .spectral-pill[data-mode="1"] .spectral-pill-dot { background: #ff3b32; }
+    .spectral-pill[data-mode="2"] .spectral-pill-dot { background: #26e468; }
+    .spectral-pill[data-mode="3"] .spectral-pill-dot { background: #3b7bff; }
+    .spectral-pill[data-mode="4"] .spectral-pill-dot { background: #c41834; }
+
+    .spectral-pill.active {
+      color: var(--ink-primary);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    .spectral-pill[data-mode="0"].active { border-color: rgba(255, 238, 214, 0.65); box-shadow: 0 0 22px rgba(255, 232, 198, 0.18); }
+    .spectral-pill[data-mode="1"].active { border-color: rgba(255, 68, 58, 0.72); box-shadow: 0 0 22px rgba(235, 36, 28, 0.28); }
+    .spectral-pill[data-mode="2"].active { border-color: rgba(44, 230, 108, 0.72); box-shadow: 0 0 22px rgba(24, 212, 92, 0.24); }
+    .spectral-pill[data-mode="3"].active { border-color: rgba(74, 134, 255, 0.76); box-shadow: 0 0 22px rgba(36, 98, 255, 0.28); }
+    .spectral-pill[data-mode="4"].active { border-color: rgba(204, 26, 56, 0.78); box-shadow: 0 0 22px rgba(164, 8, 32, 0.34); }
+
+    .spectral-pill.active .spectral-pill-dot {
+      transform: scale(1.18);
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .optics-telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .telemetry-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .telemetry-key {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+      letter-spacing: 0.04em;
+    }
+
+    .optics-hint {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    /* Chapter 03: Exploded Architecture Header */
+    .chapter-explode {
+      position: absolute;
+      left: clamp(28px, 5vw, 68px);
+      top: max(98px, calc(env(safe-area-inset-top) + 78px));
+      max-width: 300px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 14px, 0);
+      will-change: opacity, transform;
+    }
+
+    .chapter-explode .chapter-title {
+      font-size: clamp(24px, 2.5vw, 34px);
+      margin-bottom: 10px;
+    }
+
+    .explode-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.16em;
+      color: var(--ink-secondary);
+    }
+
+    .explode-meter-bar {
+      width: 72px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .explode-meter-fill {
+      position: absolute;
+      inset: 0;
+      background: var(--spectral-accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    /* Chapter 04: Interactive Finale Header & Darkroom Configurator Console */
+    .chapter-finale-head {
+      position: absolute;
+      left: clamp(28px, 5vw, 68px);
+      top: max(96px, calc(env(safe-area-inset-top) + 74px));
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 14px, 0);
+      will-change: opacity, transform;
+    }
+
+    .chapter-finale-head.interactive {
+      pointer-events: auto;
+    }
+
+    .chapter-finale-head .chapter-title {
+      font-size: clamp(24px, 2.6vw, 36px);
+      margin-bottom: 10px;
+    }
+
+    .finale-status-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .finale-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline);
+      background: rgba(10, 10, 13, 0.68);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .finale-badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #4ef09a;
+      box-shadow: 0 0 8px #4ef09a;
+    }
+
+    .back-top-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline);
+      background: rgba(10, 10, 13, 0.68);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .back-top-btn:hover {
+      color: var(--ink-primary);
+      border-color: var(--hairline-strong);
+    }
+
+    .finale-console {
+      position: absolute;
+      left: 50%;
+      bottom: max(22px, calc(14px + env(safe-area-inset-bottom)));
+      transform: translate3d(-50%, 18px, 0);
+      opacity: 0;
+      pointer-events: none;
+      width: min(820px, calc(100vw - 88px));
+      padding: 10px 12px 10px 16px;
+      border-radius: 20px;
+      background: var(--surface-panel);
+      border: 1px solid var(--hairline);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 7px;
+      will-change: opacity, transform;
     }
 
-    .scan-status {
+    .finale-console.interactive {
+      pointer-events: auto;
+    }
+
+    .console-group {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
+      gap: 12px;
+      min-width: 0;
     }
 
-    .scan-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--optical-accent);
-      box-shadow: 0 0 12px var(--optical-accent);
-      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    .console-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--hairline);
+      flex-shrink: 0;
     }
 
-    .channel-pills {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .ch-chip {
-      font-size: 9.5px;
-      font-weight: 650;
-      letter-spacing: 0.06em;
-      padding: 2px 6px;
-      border-radius: 6px;
-      color: rgba(255, 255, 255, 0.42);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      transition: all 0.24s ease;
-    }
-
-    .ch-chip.active {
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .ch-chip[data-ch="0"].active { color: #15171c; background: #fff3df; border-color: #fff3df; }
-    .ch-chip[data-ch="1"].active { color: #ffffff; background: rgba(235, 52, 46, 0.85); border-color: #ff625c; }
-    .ch-chip[data-ch="2"].active { color: #0b1810; background: rgba(46, 224, 108, 0.88); border-color: #62ff96; }
-    .ch-chip[data-ch="3"].active { color: #ffffff; background: rgba(48, 108, 255, 0.88); border-color: #709cff; }
-    .ch-chip[data-ch="4"].active { color: #ffdbe2; background: rgba(138, 14, 34, 0.92); border-color: #c92642; }
-
-    .scan-headline {
-      font-size: 14.5px;
-      font-weight: 550;
-      line-height: 1.4;
-      letter-spacing: -0.005em;
-      color: #ffffff;
-    }
-
-    .scan-sub {
-      margin-top: 4px;
-      font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
-
-    /* Exploded View Legend Badge */
-    .explode-badge {
-      position: absolute;
-      left: max(32px, env(safe-area-inset-left));
-      top: max(116px, calc(env(safe-area-inset-top) + 92px));
-      z-index: 20;
-      padding: 13px 16px;
-      border-radius: 14px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(16px) saturate(145%);
-      -webkit-backdrop-filter: blur(16px) saturate(145%);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-8px);
-      transition: opacity 0.4s var(--ease-out), transform 0.4s var(--ease-out);
-    }
-
-    .explode-badge.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .explode-badge-title {
-      font-size: 9.5px;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .explode-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 4.5px;
-      font-size: 11.5px;
-      color: var(--text-secondary);
-    }
-
-    .explode-list li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .explode-list strong {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-primary);
-      opacity: 0.85;
-      width: 16px;
-    }
-
-    /* Bottom-Center Floating Glass Dock */
-    .dock-wrap {
-      position: absolute;
-      left: 50%;
-      bottom: max(24px, calc(14px + env(safe-area-inset-bottom)));
-      transform: translateX(-50%);
-      z-index: 25;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 9px;
-      max-width: calc(100% - 24px);
-    }
-
-    .finish-pill {
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.82);
-      transition: opacity 0.2s ease, color 0.5s ease;
-      pointer-events: none;
-    }
-
-    .finish-pill.fading {
-      opacity: 0;
-    }
-
-    .dock {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
-    }
-
+    /* Precision Finish Swatches */
     .swatches {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      padding: 0 4px;
+      gap: 8px;
     }
 
     .swatch {
       position: relative;
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
       background: transparent;
       padding: 3px;
       cursor: pointer;
       display: grid;
       place-items: center;
-      transition: transform 0.22s var(--ease-out), border-color 0.25s ease, box-shadow 0.25s ease;
+      transition: transform 0.22s var(--ease-out), border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
     .swatch-fill {
@@ -714,328 +1100,510 @@
       height: 100%;
       border-radius: 50%;
       display: block;
-      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.42), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.5);
     }
 
     .swatch[data-key="black"] .swatch-fill {
-      background: linear-gradient(145deg, #3c4048 0%, #222428 54%, #111215 100%);
+      background: linear-gradient(145deg, #3c4048 0%, #1d1f24 54%, #0f1013 100%);
     }
 
     .swatch[data-key="silver"] .swatch-fill {
-      background: linear-gradient(145deg, #eef1f5 0%, #C8CCD1 52%, #989ea7 100%);
+      background: linear-gradient(145deg, #f2f4f8 0%, #c8ccd1 52%, #949aa4 100%);
     }
 
     .swatch[data-key="graphite"] .swatch-fill {
-      background: linear-gradient(145deg, #686e79 0%, #464A52 54%, #2c2f36 100%);
+      background: linear-gradient(145deg, #696f7a 0%, #464a52 54%, #282b31 100%);
     }
 
     .swatch:hover {
       transform: scale(1.08);
-      border-color: rgba(255, 255, 255, 0.48);
+      border-color: rgba(255, 255, 255, 0.45);
     }
 
     .swatch.active {
-      border-color: rgba(255, 255, 255, 0.94);
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+      border-color: #f5f5f7;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
     }
 
-    .swatch:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 3px;
+    .finish-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 126px;
     }
 
-    .swatch::after {
-      content: attr(data-tip);
-      position: absolute;
-      bottom: calc(100% + 38px);
-      left: 50%;
-      transform: translateX(-50%) translateY(4px);
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: rgba(14, 17, 23, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text-primary);
-      font-size: 11px;
+    .finish-meta-tag {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .finish-meta-val {
+      font-family: var(--font-display);
+      font-size: 12.5px;
       font-weight: 500;
-      letter-spacing: 0.02em;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    /* Hairline Explode Range Slider */
+    .explode-slider-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 210px;
+    }
+
+    .slider-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+      width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .optical-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      min-width: 84px;
+      height: 22px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .optical-range::-webkit-slider-runnable-track {
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.20);
+      border-radius: 2px;
+    }
+
+    .optical-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      margin-top: -5.75px;
+      border-radius: 50%;
+      background: #f5f5f7;
+      border: 2px solid #050506;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.6);
+      transition: transform 0.16s var(--ease-out);
+    }
+
+    .optical-range:hover::-webkit-slider-thumb {
+      transform: scale(1.16);
+    }
+
+    .optical-range::-moz-range-track {
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.20);
+      border-radius: 2px;
+    }
+
+    .optical-range::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #f5f5f7;
+      border: 2px solid #050506;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Apple-Grade High-Contrast CTA */
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 20px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: #f5f5f7;
+      color: #050506;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      transition: transform 0.22s var(--ease-out), background-color 0.22s ease, box-shadow 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .cta-primary:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 36px rgba(255, 255, 255, 0.14);
+    }
+
+    .cta-primary:active {
+      transform: translateY(0);
+    }
+
+    /* -----------------------------------------------------------------------
+       8. Free 3D Lab Floating Laboratory Bar (Only Visible in Lab Mode)
+       ----------------------------------------------------------------------- */
+    .lab-hint {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 56px));
+      left: 50%;
+      transform: translate3d(-50%, -8px, 0);
+      z-index: 35;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(10, 10, 13, 0.72);
+      border: 1px solid var(--hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-      z-index: 40;
+      transition: opacity 0.4s var(--ease-out), transform 0.4s var(--ease-out);
     }
 
-    .swatch:hover::after {
+    body.lab-mode .lab-hint.visible {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translate3d(-50%, 0, 0);
     }
 
-    .divider {
-      width: 1px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.12);
-      flex-shrink: 0;
-    }
-
-    .controls {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .ctrl-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 34px;
-      padding: 0 13px;
-      border-radius: var(--radius-pill);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
-    }
-
-    .ctrl-btn svg {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-    }
-
-    .ctrl-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-    }
-
-    .ctrl-btn[aria-pressed="true"] {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-
-    .ctrl-btn:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 2px;
-    }
-
-    /* Store Split-View Panel */
-    .store-panel {
+    .lab-bar {
       position: fixed;
-      right: 0;
+      left: 50%;
+      bottom: max(22px, calc(14px + env(safe-area-inset-bottom)));
+      transform: translate3d(-50%, 24px, 0);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: calc(100vw - 64px);
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: var(--surface-panel);
+      border: 1px solid var(--hairline);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.42s var(--ease-out), transform 0.42s var(--ease-out);
+    }
+
+    body.lab-mode .lab-bar {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    .lab-spectral {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lab-spectral .spectral-pill {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 10px;
+      gap: 5px;
+    }
+
+    .lab-reserve-mini {
+      height: 34px;
+      padding: 0 14px;
+      font-size: 11.5px;
+    }
+
+    /* -----------------------------------------------------------------------
+       9. Live Hardware Telemetry Micro-HUD (Button / Jog Dial Click Feedback)
+       ----------------------------------------------------------------------- */
+    .hardware-hud {
+      position: fixed;
+      top: max(24px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate3d(-50%, -12px, 0);
+      z-index: 42;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      background: rgba(10, 10, 14, 0.86);
+      border: 1px solid var(--hairline-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-out), transform 0.35s var(--ease-out);
+    }
+
+    .hardware-hud.open {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .hud-muted {
+      color: var(--ink-secondary);
+    }
+
+    /* -----------------------------------------------------------------------
+       10. Darkroom Reservation Slide-Over Drawer
+       ----------------------------------------------------------------------- */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 58;
+      background: rgba(5, 5, 6, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.42s var(--ease-out);
+    }
+
+    body.drawer-open .drawer-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reserve-drawer {
+      position: fixed;
       top: 0;
+      right: 0;
       bottom: 0;
-      width: 35%;
-      z-index: 24;
-      padding: 96px 40px 40px;
+      width: min(440px, 100vw);
+      z-index: 60;
+      padding: max(22px, env(safe-area-inset-top)) 28px max(22px, env(safe-area-inset-bottom));
       overflow-y: auto;
-      background: rgba(14, 16, 21, 0.86);
-      border-left: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(22px) saturate(150%);
-      -webkit-backdrop-filter: blur(22px) saturate(150%);
-      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+      scrollbar-width: none;
+      background: var(--surface-panel-strong);
+      border-left: 1px solid var(--hairline);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      box-shadow: -28px 0 80px rgba(0, 0, 0, 0.72);
       transform: translateX(100%);
-      transition: transform 0.6s var(--ease-out), background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease;
+      transition: transform 0.52s var(--ease-out);
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 15px;
     }
 
-    body.store-view .store-panel {
+    .reserve-drawer::-webkit-scrollbar {
+      display: none;
+    }
+
+    body.drawer-open .reserve-drawer {
       transform: translateX(0);
     }
 
-    @media (min-width: 861px) {
-      body.store-view #stage {
-        width: 65%;
-      }
-
-      body.store-view .dock .ctrl-btn {
-        width: 36px;
-        height: 36px;
-        padding: 0;
-        justify-content: center;
-      }
-
-      body.store-view .dock .ctrl-btn .btn-label {
-        display: none;
-      }
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    .store-eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.2em;
+    .drawer-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: var(--text-muted);
+      color: var(--ink-muted);
     }
 
-    .store-title {
-      font-size: clamp(22px, 2.2vw, 27px);
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      line-height: 1.22;
-      color: var(--text-primary);
+    .drawer-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: var(--surface-chip);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
-    .store-rating {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      margin-top: -10px;
+    .drawer-close:hover {
+      background: var(--surface-chip-hover);
+      border-color: var(--hairline-strong);
+      color: var(--ink-primary);
     }
 
-    .store-stars {
-      color: #f3c46b;
-      letter-spacing: 0.08em;
-      font-size: 13px;
-    }
-
-    .store-price-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--glass-border);
-    }
-
-    .store-price {
+    .drawer-title {
       font-size: 28px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink-primary);
     }
 
-    .store-installments {
-      font-size: 12px;
-      color: var(--text-muted);
+    .drawer-sub {
+      margin-top: 6px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
     }
 
-    .store-finish-block {
+    .drawer-price-block {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .drawer-price {
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+    }
+
+    .drawer-kit-note {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .drawer-finish-section {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .store-finish-label {
-      font-size: 12.5px;
+    .drawer-section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .drawer-section-label strong {
+      color: var(--ink-primary);
       font-weight: 500;
-      color: var(--text-secondary);
     }
 
-    .store-finish-label strong {
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    .store-swatches {
-      display: inline-flex;
+    .drawer-finish-grid {
+      display: flex;
       align-items: center;
       gap: 12px;
     }
 
-    .panel-swatch {
+    .drawer-swatch {
       width: 36px;
       height: 36px;
     }
 
-    .panel-swatch::after {
-      display: none !important;
-    }
-
-    .store-specs {
+    .drawer-specs {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 16px 0;
-      border-top: 1px solid var(--glass-border);
-      border-bottom: 1px solid var(--glass-border);
-    }
-
-    .store-specs li {
-      display: flex;
-      align-items: flex-start;
       gap: 10px;
+      padding: 14px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .drawer-specs li {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 12px;
+      align-items: baseline;
       font-size: 12.5px;
-      line-height: 1.5;
-      color: var(--text-secondary);
+      line-height: 1.48;
     }
 
-    .store-specs li strong {
-      color: var(--text-primary);
-      font-weight: 600;
+    .spec-k {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
     }
 
-    .store-specs svg {
-      width: 15px;
-      height: 15px;
-      margin-top: 2px;
-      color: var(--text-primary);
-      opacity: 0.85;
-      flex-shrink: 0;
+    .spec-v {
+      color: var(--ink-secondary);
     }
 
-    .add-to-cart {
+    .spec-v strong {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .drawer-cta {
       width: 100%;
       height: 50px;
-      border-radius: var(--radius-pill);
-      border: none;
-      background: #ffffff;
-      color: #0b0d12;
-      font-family: inherit;
       font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-      transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease, background-color 0.25s ease, color 0.25s ease;
     }
 
-    .add-to-cart:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-    }
-
-    .add-to-cart:active {
-      transform: translateY(0);
-    }
-
-    .store-trust {
-      font-size: 11.5px;
-      color: var(--text-muted);
+    .drawer-trust {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
       text-align: center;
-      letter-spacing: 0.01em;
-      margin-top: -6px;
+      margin-top: -8px;
     }
 
-    /* Toast Notification */
+    /* Confirmation Toast */
     .toast {
       position: fixed;
-      top: max(84px, calc(env(safe-area-inset-top) + 58px));
+      top: max(76px, calc(env(safe-area-inset-top) + 56px));
       left: 50%;
-      z-index: 60;
+      z-index: 80;
       display: inline-flex;
       align-items: center;
       gap: 9px;
       padding: 11px 18px;
       border-radius: var(--radius-pill);
-      background: rgba(18, 22, 30, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(16px) saturate(150%);
-      -webkit-backdrop-filter: blur(16px) saturate(150%);
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 500;
+      background: rgba(14, 15, 19, 0.94);
+      border: 1px solid var(--hairline-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.65);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
       white-space: nowrap;
       max-width: calc(100vw - 32px);
       overflow: hidden;
@@ -1043,7 +1611,7 @@
       opacity: 0;
       pointer-events: none;
       transform: translate3d(-50%, -10px, 0);
-      transition: opacity 0.32s var(--ease-out), transform 0.36s var(--ease-out), background-color 0.4s ease, color 0.4s ease;
+      transition: opacity 0.32s var(--ease-out), transform 0.36s var(--ease-out);
     }
 
     .toast.show {
@@ -1052,426 +1620,220 @@
     }
 
     .toast svg {
-      width: 15px;
-      height: 15px;
-      color: #5ef5b8;
+      width: 14px;
+      height: 14px;
+      color: #56f0a8;
       flex-shrink: 0;
     }
 
-    /* Snapshot Camera Flash */
-    .flash-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
-      background: #ffffff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.35s ease-out;
-    }
-
-    .flash-overlay.flash {
-      opacity: 0.52;
-      transition: none;
-    }
-
-    /* Light Store Theme Overrides */
-    body.theme-light {
-      --glass-bg: rgba(255, 255, 255, 0.74);
-      --glass-bg-hover: rgba(255, 255, 255, 0.94);
-      --glass-border: rgba(15, 20, 30, 0.1);
-      --glass-border-strong: rgba(15, 20, 30, 0.22);
-      --text-primary: #12151b;
-      --text-secondary: rgba(18, 21, 27, 0.66);
-      --text-muted: rgba(18, 21, 27, 0.48);
-    }
-
-    body.theme-light .brand-eyebrow,
-    body.theme-light .brand-title,
-    body.theme-light .brand-sub,
-    body.theme-light .finish-pill {
-      text-shadow: none;
-    }
-
-    body.theme-light .theme-toggle,
-    body.theme-light .pill-btn.standalone,
-    body.theme-light .dock,
-    body.theme-light .hint,
-    body.theme-light .explode-badge {
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    }
-
-    body.theme-light .pill-btn:hover {
-      color: #12151b;
-      background: rgba(15, 20, 30, 0.06);
-    }
-
-    body.theme-light .pill-btn.standalone:hover {
-      background: rgba(255, 255, 255, 0.92);
-      border-color: rgba(15, 20, 30, 0.18);
-    }
-
-    body.theme-light .pill-btn[aria-pressed="true"],
-    body.theme-light .pill-btn[aria-pressed="true"]:hover,
-    body.theme-light .pill-btn.standalone[aria-pressed="true"],
-    body.theme-light .pill-btn.standalone[aria-pressed="true"]:hover {
-      background: #12151b;
-      border-color: #12151b;
-      color: #ffffff;
-    }
-
-    body.theme-light .hotspot {
-      background: rgba(255, 255, 255, 0.88);
-      color: #12151b;
-      border-color: rgba(18, 21, 27, 0.2);
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-
-    body.theme-light .hotspot::after {
-      border-color: rgba(20, 24, 32, 0.35);
-    }
-
-    body.theme-light .hotspot:hover {
-      background: #ffffff;
-      border-color: rgba(18, 21, 27, 0.48);
-    }
-
-    body.theme-light .hotspot.active {
-      background: #12151b;
-      color: #ffffff;
-      border-color: #12151b;
-      box-shadow: 0 0 0 5px rgba(18, 21, 27, 0.14), 0 8px 22px rgba(15, 23, 42, 0.2);
-    }
-
-    body.theme-light .info-card {
-      background: rgba(255, 255, 255, 0.88);
-      border-color: rgba(15, 20, 30, 0.1);
-      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    }
-
-    body.theme-light .info-title {
-      color: #12151b;
-    }
-
-    body.theme-light .info-badge-num {
-      background: rgba(18, 21, 27, 0.08);
-      border-color: rgba(18, 21, 27, 0.16);
-      color: #12151b;
-    }
-
-    body.theme-light .info-close {
-      border-color: rgba(18, 21, 27, 0.12);
-      background: rgba(18, 21, 27, 0.04);
-      color: var(--text-secondary);
-    }
-
-    body.theme-light .info-close:hover {
-      background: rgba(18, 21, 27, 0.1);
-      border-color: rgba(18, 21, 27, 0.22);
-      color: #12151b;
-    }
-
-    body.theme-light .scan-hud {
-      background: rgba(255, 255, 255, 0.88);
-      border-color: rgba(15, 20, 30, 0.12);
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    }
-
-    body.theme-light .scan-headline {
-      color: #12151b;
-    }
-
-    body.theme-light .ch-chip {
-      color: rgba(18, 21, 27, 0.44);
-      background: rgba(18, 21, 27, 0.06);
-      border-color: rgba(18, 21, 27, 0.08);
-    }
-
-    body.theme-light .ch-chip[data-ch="0"].active {
-      color: #ffffff;
-      background: #1a1e26;
-      border-color: #1a1e26;
-    }
-
-    body.theme-light .swatch {
-      border-color: rgba(18, 21, 27, 0.18);
-    }
-
-    body.theme-light .swatch:hover {
-      border-color: rgba(18, 21, 27, 0.45);
-    }
-
-    body.theme-light .swatch.active {
-      border-color: #12151b;
-      box-shadow: 0 0 0 2px rgba(18, 21, 27, 0.14);
-    }
-
-    body.theme-light .swatch::after {
-      background: rgba(18, 21, 27, 0.92);
-      border-color: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-
-    body.theme-light .divider {
-      background: rgba(18, 21, 27, 0.12);
-    }
-
-    body.theme-light .ctrl-btn:hover {
-      background: rgba(18, 21, 27, 0.06);
-      color: #12151b;
-    }
-
-    body.theme-light .ctrl-btn[aria-pressed="true"] {
-      background: rgba(18, 21, 27, 0.09);
-      border-color: rgba(18, 21, 27, 0.15);
-      color: #12151b;
-    }
-
-    body.theme-light .store-panel {
-      background: rgba(255, 255, 255, 0.9);
-      border-left-color: rgba(15, 20, 30, 0.09);
-      border-top-color: rgba(15, 20, 30, 0.09);
-      box-shadow: -16px 0 48px rgba(15, 23, 42, 0.08);
-    }
-
-    body.theme-light .store-stars {
-      color: #c88a1e;
-    }
-
-    body.theme-light .add-to-cart {
-      background: #12151b;
-      color: #ffffff;
-      box-shadow: 0 12px 28px rgba(18, 21, 27, 0.2);
-    }
-
-    body.theme-light .add-to-cart:hover {
-      box-shadow: 0 16px 34px rgba(18, 21, 27, 0.28);
-    }
-
-    body.theme-light .toast {
-      background: rgba(18, 21, 27, 0.92);
-      border-color: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
-    }
-
-    @media (max-width: 1024px) {
-      .ctrl-btn {
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        justify-content: center;
-      }
-
-      .ctrl-btn .btn-label {
-        display: none;
-      }
-    }
-
-    @media (max-width: 860px) {
-      body.store-view #stage {
-        width: 100%;
-        height: 54%;
-        bottom: auto;
-      }
-
-      .store-panel {
-        left: 0;
-        right: 0;
+    /* -----------------------------------------------------------------------
+       11. Responsive Tablet & Mobile Darkroom Adaptations
+       ----------------------------------------------------------------------- */
+    @media (max-width: 820px) {
+      .chapter-optics {
+        left: 16px;
+        right: 42px;
         top: auto;
-        bottom: 0;
-        width: 100%;
-        height: 46%;
-        padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
-        border-left: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
-        transform: translateY(100%);
-        gap: 10px;
+        bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
+        width: auto;
+        max-width: 520px;
+        padding: 16px 16px 14px;
+        border-radius: 18px;
+        background: rgba(8, 8, 11, 0.84);
+        border: 1px solid var(--hairline);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+        transform: translate3d(0, 18px, 0);
       }
 
-      body.store-view .store-panel {
-        transform: translateY(0);
+      .chapter-optics .chapter-eyebrow {
+        margin-bottom: 6px;
+        font-size: 9.5px;
       }
 
-      .store-title {
-        font-size: 19px;
-      }
-
-      .store-rating {
-        margin-top: -6px;
-        font-size: 11.5px;
-      }
-
-      .store-price {
+      .chapter-optics .chapter-title {
         font-size: 22px;
+        margin-bottom: 8px;
       }
 
-      .store-price-row {
-        padding-bottom: 10px;
+      .chapter-optics .chapter-body {
+        font-size: 12.5px;
+        line-height: 1.45;
+        margin-bottom: 12px;
       }
 
-      .store-finish-block {
+      .spectral-bar {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .spectral-pill {
+        height: 30px;
+        padding: 0 10px;
+        font-size: 10px;
+      }
+
+      .optics-telemetry {
+        padding-top: 10px;
         gap: 8px;
       }
 
-      .panel-swatch {
-        width: 30px;
-        height: 30px;
-      }
-
-      .store-specs {
-        padding: 10px 0;
-        gap: 6px;
-      }
-
-      .store-specs li {
-        font-size: 11.5px;
-      }
-
-      .add-to-cart {
-        height: 42px;
-        font-size: 13.5px;
-      }
-
-      body.store-view .dock-wrap {
-        bottom: 10px;
-        gap: 4px;
-      }
-
-      body.store-view .finish-pill {
-        display: none;
-      }
-
-      body.store-view .scan-hud {
-        bottom: 62px;
-        padding: 10px 14px;
-      }
-    }
-
-    @media (max-width: 720px) {
-      .brand {
-        top: max(16px, env(safe-area-inset-top));
-        left: max(16px, env(safe-area-inset-left));
-        gap: 2px;
-        max-width: 64vw;
-      }
-
-      .brand-eyebrow {
-        font-size: 8.5px;
-      }
-
-      .brand-title {
-        font-size: 15px;
-        letter-spacing: 0.18em;
-      }
-
-      .brand-sub {
+      .telemetry-val {
         font-size: 10.5px;
       }
 
-      .top-actions {
-        top: max(16px, env(safe-area-inset-top));
-        right: max(16px, env(safe-area-inset-right));
-        gap: 6px;
-      }
-
-      .top-actions .pill-label {
+      .optics-hint {
         display: none;
       }
 
-      .top-actions .pill-btn {
-        width: 32px;
-        height: 32px;
-        padding: 0;
+      .finale-console {
+        width: calc(100vw - 54px);
+        left: calc(50% - 10px);
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        padding: 12px 14px;
       }
 
-      .top-actions .pill-btn.standalone {
-        width: 38px;
-        height: 38px;
-        padding: 0;
-      }
-
-      .hint {
-        top: max(62px, calc(env(safe-area-inset-top) + 46px));
-        right: max(16px, env(safe-area-inset-right));
-        padding: 6px 10px;
-        font-size: 10px;
-        gap: 5px;
-      }
-
-      .hint svg {
+      .finale-console .console-divider {
         display: none;
       }
 
-      .dock-wrap {
-        bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
-        gap: 6px;
+      .finale-console .cta-primary {
+        width: 100%;
+        height: 40px;
       }
 
-      .dock {
-        padding: 6px 8px;
-        gap: 6px;
-      }
-
-      .swatches {
-        gap: 5px;
-        padding: 0 1px;
-      }
-
-      .swatch {
-        width: 26px;
-        height: 26px;
-      }
-
-      .swatch::after {
-        display: none;
-      }
-
-      .controls {
-        gap: 2px;
-      }
-
-      .ctrl-btn {
-        width: 32px;
-        height: 32px;
-        padding: 0;
+      .lab-bar {
+        flex-wrap: wrap;
         justify-content: center;
+        gap: 8px 12px;
+        width: calc(100vw - 52px);
+        left: calc(50% - 8px);
+        padding: 10px 12px;
       }
 
-      .ctrl-btn .btn-label {
-        display: none;
-      }
-
-      .info-card {
-        top: auto;
-        right: 12px;
-        left: 12px;
-        bottom: max(92px, calc(84px + env(safe-area-inset-bottom)));
-        width: auto;
-        padding: 16px 16px 14px;
-        transform: translate3d(0, 14px, 0);
-      }
-
-      .info-card.open {
-        transform: translate3d(0, 0, 0);
-      }
-
-      .scan-hud {
-        bottom: max(86px, calc(76px + env(safe-area-inset-bottom)));
-        padding: 11px 14px 12px;
-      }
-
-      .scan-headline {
-        font-size: 13px;
-      }
-
-      .explode-badge {
+      .lab-bar .console-divider {
         display: none;
       }
     }
 
-    @media (max-width: 420px) {
-      .hint {
+    @media (max-width: 640px) {
+      .top-nav {
+        padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+      }
+
+      .brand-serif {
+        font-size: 15px;
+      }
+
+      .brand-model {
+        font-size: 9.5px;
+      }
+
+      .brand-telemetry {
+        font-size: 9px;
+      }
+
+      .lab-toggle-btn {
+        height: 34px;
+        padding: 0 12px;
+        font-size: 10px;
+        gap: 6px;
+      }
+
+      .hero-backdrop {
+        padding-bottom: 40vh;
+      }
+
+      .hero-wordmark {
+        font-size: clamp(58px, 20vw, 112px);
+      }
+
+      .hero-caption {
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+      }
+
+      .film-rail {
+        right: max(8px, env(safe-area-inset-right));
+        gap: 7px;
+      }
+
+      .rail-strip {
+        height: 146px;
+        width: 16px;
+      }
+
+      .rail-frame-tag {
         display: none;
+      }
+
+      .rail-frame-num {
+        font-size: 8.5px;
+      }
+
+      .rail-chapter-tip {
+        display: none;
+      }
+
+      .chapter-explode,
+      .chapter-finale-head {
+        left: 16px;
+        top: max(70px, calc(env(safe-area-inset-top) + 56px));
+      }
+
+      .chapter-explode .chapter-title,
+      .chapter-finale-head .chapter-title {
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+
+      .chapter-eyebrow {
+        font-size: 9px;
+        margin-bottom: 5px;
+      }
+
+      .finish-meta {
+        min-width: auto;
+      }
+
+      .finish-meta-tag {
+        display: none;
+      }
+
+      .finish-meta-val {
+        font-size: 11px;
+      }
+
+      .explode-slider-group {
+        max-width: none;
+        width: 100%;
+      }
+
+      .hardware-hud {
+        top: max(62px, calc(env(safe-area-inset-top) + 52px));
+        font-size: 9.5px;
+        padding: 6px 12px;
+        gap: 7px;
+      }
+
+      .lab-hint {
+        display: none;
+      }
+
+      .reserve-drawer {
+        padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+        gap: 16px;
+      }
+
+      .drawer-title {
+        font-size: 23px;
+      }
+
+      .drawer-specs li {
+        grid-template-columns: 88px 1fr;
+        font-size: 12px;
       }
     }
   </style>
@@ -1486,230 +1848,347 @@
   </script>
 </head>
 <body>
-  <!-- Smooth Light Store Background Layer -->
-  <div class="bg-light" aria-hidden="true"></div>
+  <!-- Pure Darkroom Multi-Spectral Ambient Glow Layers -->
+  <div class="darkroom-glow" aria-hidden="true">
+    <div class="glow-layer active" data-mode="0"></div>
+    <div class="glow-layer" data-mode="1"></div>
+    <div class="glow-layer" data-mode="2"></div>
+    <div class="glow-layer" data-mode="3"></div>
+    <div class="glow-layer" data-mode="4"></div>
+    <div class="darkroom-vignette"></div>
+  </div>
 
-  <!-- Subtle Initial Loader -->
+  <!-- Monumental Behind-Scanner Hero Typography (z-index: 1, behind 3D Canvas) -->
+  <div class="hero-backdrop" id="heroBackdrop" aria-hidden="true">
+    <div class="hero-wordmark">toneScan</div>
+    <div class="hero-wordmark-meta">OPTICAL LAB SYSTEM · TL-01</div>
+  </div>
+
+  <!-- Subtle Darkroom Loading Veil -->
   <div class="loader-veil" id="loaderVeil" aria-hidden="true">
     <div class="loader-inner">
-      <div class="loader-mark">TONESCAN SYSTEM</div>
+      <div class="loader-mark">TONESCAN OPTICAL LAB</div>
       <div class="loader-bar"></div>
     </div>
   </div>
 
-  <!-- Top-Left Brand Header -->
-  <header class="brand">
-    <span class="brand-eyebrow">Tone Photographic</span>
-    <h1 class="brand-title">TONESCAN SYSTEM</h1>
-    <p class="brand-sub">Full-Auto RGB Film Scanning — Interactive 3D Showcase</p>
+  <!-- Fixed Interactive 3D Stage & Real-Time 1px SVG Engineering Callouts -->
+  <div id="stage">
+    <canvas id="scene" aria-label="Interactive 3D darkroom optical lab showcase of Tone Photographic toneScan RGB film scanning system"></canvas>
+
+    <!-- 5-Layer Real-Time Projected 1px SVG Engineering Callouts -->
+    <div id="archCallouts" aria-hidden="true">
+      <svg id="calloutSvg">
+        <g class="callout-svg-group" data-callout="0">
+          <polyline class="callout-line"></polyline>
+          <circle class="callout-ring" r="5"></circle>
+          <circle class="callout-dot" r="2.2"></circle>
+        </g>
+        <g class="callout-svg-group" data-callout="1">
+          <polyline class="callout-line"></polyline>
+          <circle class="callout-ring" r="5"></circle>
+          <circle class="callout-dot" r="2.2"></circle>
+        </g>
+        <g class="callout-svg-group" data-callout="2">
+          <polyline class="callout-line"></polyline>
+          <circle class="callout-ring" r="5"></circle>
+          <circle class="callout-dot" r="2.2"></circle>
+        </g>
+        <g class="callout-svg-group" data-callout="3">
+          <polyline class="callout-line"></polyline>
+          <circle class="callout-ring" r="5"></circle>
+          <circle class="callout-dot" r="2.2"></circle>
+        </g>
+        <g class="callout-svg-group" data-callout="4">
+          <polyline class="callout-line"></polyline>
+          <circle class="callout-ring" r="5"></circle>
+          <circle class="callout-dot" r="2.2"></circle>
+        </g>
+      </svg>
+      <div id="calloutLabels">
+        <div class="callout-label" data-callout="0">
+          <div class="callout-head"><span class="callout-idx">01</span><span>MODULAR 35MM CARRIER</span></div>
+          <div class="callout-sub">Light Hood · Backlit Amber Film Gate</div>
+        </div>
+        <div class="callout-label" data-callout="1">
+          <div class="callout-head"><span class="callout-idx">02</span><span>SILICONE ROLLER DRIVE</span></div>
+          <div class="callout-sub">Micro Stepper · CNC Timing Gears</div>
+        </div>
+        <div class="callout-label" data-callout="2">
+          <div class="callout-head"><span class="callout-idx">03</span><span>RGBW + 880NM IR ENGINE</span></div>
+          <div class="callout-sub">40-Die Constant-Current Al MCPCB</div>
+        </div>
+        <div class="callout-label" data-callout="3">
+          <div class="callout-head"><span class="callout-idx">04</span><span>MJF PA12 CHASSIS &amp; PCB</span></div>
+          <div class="callout-sub">STM32H7 MCU · Dual USB-C PD 40W</div>
+        </div>
+        <div class="callout-label" data-callout="4">
+          <div class="callout-head"><span class="callout-idx">05</span><span>CNC 6061 ALUMINUM BASE</span></div>
+          <div class="callout-sub">Diamond Chamfer · Milled Heatsink</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Fixed Top Navigation Bar -->
+  <header class="top-nav">
+    <button class="brand-link" id="brandHomeBtn" type="button" aria-label="Return to top of toneScan showcase">
+      <span class="brand-lockup">
+        <span class="brand-serif">tone</span>
+        <span class="brand-model">SCAN · TL-01</span>
+      </span>
+      <span class="brand-telemetry">
+        <span class="spectral-pip" id="navSpectralPip"></span>
+        <span id="navSpectralText">5200K · 95 CRI</span>
+      </span>
+    </button>
+
+    <button class="lab-toggle-btn" id="labToggleBtn" type="button" aria-pressed="false" aria-label="Toggle Free 3D Lab mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+        <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+      </svg>
+      <span id="labToggleLabel">Free 3D Lab</span>
+    </button>
   </header>
 
-  <!-- Top-Right Theme & Store Mode Controls -->
-  <div class="top-actions">
-    <div class="theme-toggle" role="group" aria-label="Studio lighting theme">
-      <button class="pill-btn" id="themeDark" type="button" aria-pressed="true" aria-label="Dark Studio theme" title="Dark Studio">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-        <span class="pill-label">Dark Studio</span>
+  <!-- Right-Side 35mm Film Sprocket Scroll Progress Rail -->
+  <aside class="film-rail" id="filmRail" aria-label="35mm film scroll progress indicator">
+    <div class="rail-readout">
+      <span class="rail-frame-tag">FRAME</span>
+      <span class="rail-frame-num" id="railFrameVal">01/36</span>
+    </div>
+    <div class="rail-strip">
+      <div class="rail-hairline">
+        <div class="rail-fill" id="railFill"></div>
+        <div class="rail-cursor" id="railCursor"></div>
+      </div>
+      <div class="rail-sprockets" id="railSprockets" aria-hidden="true">
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+        <span class="rail-sprocket"></span>
+      </div>
+      <button class="rail-chapter-btn active" type="button" data-jump="0.00" style="top: 0%;" aria-label="Jump to Hero">
+        <span class="rail-chapter-tip">01 Hero</span>
       </button>
-      <button class="pill-btn" id="themeLight" type="button" aria-pressed="false" aria-label="Light Store theme" title="Light Store">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      <button class="rail-chapter-btn" type="button" data-jump="0.38" style="top: 38%;" aria-label="Jump to Multi-Spectral Optics">
+        <span class="rail-chapter-tip">02 Optics</span>
+      </button>
+      <button class="rail-chapter-btn" type="button" data-jump="0.76" style="top: 76%;" aria-label="Jump to Exploded Architecture">
+        <span class="rail-chapter-tip">03 Architecture</span>
+      </button>
+      <button class="rail-chapter-btn" type="button" data-jump="0.98" style="top: 98%;" aria-label="Jump to Interactive Finale">
+        <span class="rail-chapter-tip">04 Finale</span>
+      </button>
+    </div>
+    <span class="rail-pct" id="railPct">00%</span>
+  </aside>
+
+  <!-- Live Hardware Actuation Micro-HUD (Physical Button / Jog Dial Feedback) -->
+  <div class="hardware-hud" id="hardwareHud" role="status" aria-live="polite" aria-hidden="true">
+    <span class="spectral-pip" id="hudDot"></span>
+    <span id="hudMode">95 CRI WHITE</span>
+    <span class="hud-sep" aria-hidden="true"></span>
+    <span id="hudFrame">FRAME 01/36</span>
+    <span class="hud-sep" aria-hidden="true"></span>
+    <span class="hud-muted" id="hudSource">SHUTTER</span>
+  </div>
+
+  <!-- Fixed Story Mode Editorial Overlays -->
+  <div class="story-layers" id="storyLayers">
+    <!-- Chapter 01 (0% - 25%): Hero Minimal Footer & Scroll Cue -->
+    <section class="chapter-hero" id="chapterHero" aria-label="Hero introduction">
+      <p class="hero-caption">Full-Auto Trichromatic RGB &amp; 880nm IR Film Scanning</p>
+      <div class="scroll-cue" aria-hidden="true">
+        <span class="scroll-cue-label">Scroll</span>
+        <span class="scroll-cue-line"></span>
+      </div>
+    </section>
+
+    <!-- Chapter 02 (25% - 55%): Multi-Spectral Optics & 5-Channel Capsule Switcher -->
+    <section class="chapter-optics" id="chapterOptics" aria-label="Multi-spectral optical engine">
+      <div class="chapter-eyebrow">02 / Multi-Spectral Optics</div>
+      <h2 class="chapter-title">Five wavelengths.<br />Lab-grade separation.</h2>
+      <p class="chapter-body">Dedicated narrowband RGB emitters, 95 CRI daylight white, and an 880nm infrared channel isolate each film dye layer and map dust automatically.</p>
+
+      <div class="spectral-bar" role="group" aria-label="Optical wavelength channels">
+        <button class="spectral-pill active" type="button" data-mode="0" aria-pressed="true">
+          <span class="spectral-pill-dot"></span><span>W</span>
+        </button>
+        <button class="spectral-pill" type="button" data-mode="1" aria-pressed="false">
+          <span class="spectral-pill-dot"></span><span>630nm</span>
+        </button>
+        <button class="spectral-pill" type="button" data-mode="2" aria-pressed="false">
+          <span class="spectral-pill-dot"></span><span>525nm</span>
+        </button>
+        <button class="spectral-pill" type="button" data-mode="3" aria-pressed="false">
+          <span class="spectral-pill-dot"></span><span>460nm</span>
+        </button>
+        <button class="spectral-pill" type="button" data-mode="4" aria-pressed="false">
+          <span class="spectral-pill-dot"></span><span>880nm IR</span>
+        </button>
+      </div>
+
+      <div class="optics-telemetry">
+        <div class="telemetry-cell">
+          <span class="telemetry-key">Spectrum</span>
+          <span class="telemetry-val" id="optSpecVal">5200K · 95 CRI</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-key">Target Layer</span>
+          <span class="telemetry-val" id="optLayerVal">FULL PROOF</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-key">Gate Frame</span>
+          <span class="telemetry-val" id="optFrameVal">FRAME 01/36</span>
+        </div>
+      </div>
+      <p class="optics-hint">Click any wavelength capsule or press front 3D controls to advance 1 frame</p>
+    </section>
+
+    <!-- Chapter 03 (55% - 82%): Exploded Architecture Caption -->
+    <section class="chapter-explode" id="chapterExplode" aria-label="Exploded modular architecture">
+      <div class="chapter-eyebrow">03 / Exploded Architecture</div>
+      <h2 class="chapter-title">Five precision layers.</h2>
+      <div class="explode-meter">
+        <div class="explode-meter-bar"><div class="explode-meter-fill" id="explodeMeterFill"></div></div>
+        <span id="explodeMeterVal">SEPARATION 00%</span>
+      </div>
+    </section>
+
+    <!-- Chapter 04 (82% - 100%): Interactive Finale Header & Configurator Console -->
+    <section class="chapter-finale-head" id="chapterFinaleHead" aria-label="Interactive finale">
+      <div class="chapter-eyebrow">04 / Interactive Finale</div>
+      <h2 class="chapter-title">Configure your toneScan.</h2>
+      <div class="finale-status-row">
+        <span class="finale-badge"><span class="finale-badge-dot"></span>360° Drag &amp; Front Controls Unlocked</span>
+        <button class="back-top-btn" id="backToTopBtn" type="button">↑ Top</button>
+      </div>
+    </section>
+
+    <div class="finale-console" id="finaleConsole" role="region" aria-label="Hardware finish, explode progress, and reservation">
+      <div class="console-group">
+        <div class="swatches" role="group" aria-label="Body finish">
+          <button class="swatch active" type="button" data-key="black" title="MJF Matte Black" aria-label="MJF Matte Black finish" aria-pressed="true"><span class="swatch-fill"></span></button>
+          <button class="swatch" type="button" data-key="silver" title="Raw Anodized Silver" aria-label="Raw Anodized Silver finish" aria-pressed="false"><span class="swatch-fill"></span></button>
+          <button class="swatch" type="button" data-key="graphite" title="Studio Graphite" aria-label="Studio Graphite finish" aria-pressed="false"><span class="swatch-fill"></span></button>
+        </div>
+        <div class="finish-meta">
+          <span class="finish-meta-tag">Enclosure Finish</span>
+          <span class="finish-meta-val" id="finaleFinishName">MJF Matte Black</span>
+        </div>
+      </div>
+
+      <span class="console-divider" aria-hidden="true"></span>
+
+      <div class="explode-slider-group">
+        <label class="slider-label" for="finaleExplodeSlider">Explode</label>
+        <input class="optical-range" id="finaleExplodeSlider" type="range" min="0" max="100" value="0" aria-label="Exploded view progress" />
+        <span class="slider-val" id="finaleExplodeVal">00%</span>
+      </div>
+
+      <span class="console-divider" aria-hidden="true"></span>
+
+      <button class="cta-primary" id="openReserveBtn" type="button">Reserve Complete Kit — £528</button>
+    </div>
+  </div>
+
+  <!-- Free 3D Lab Floating Hint & Minimal Darkroom Laboratory Bar -->
+  <div class="lab-hint" id="labHint" aria-hidden="true">Free 3D Lab · Drag 360° · Scroll to Zoom · Click Front Buttons or Jog Dial</div>
+
+  <div class="lab-bar" id="labBar" role="region" aria-label="Free 3D Lab controls" aria-hidden="true">
+    <div class="lab-spectral" role="group" aria-label="Spectral channels">
+      <button class="spectral-pill active" type="button" data-mode="0" aria-pressed="true"><span class="spectral-pill-dot"></span><span>W</span></button>
+      <button class="spectral-pill" type="button" data-mode="1" aria-pressed="false"><span class="spectral-pill-dot"></span><span>630nm</span></button>
+      <button class="spectral-pill" type="button" data-mode="2" aria-pressed="false"><span class="spectral-pill-dot"></span><span>525nm</span></button>
+      <button class="spectral-pill" type="button" data-mode="3" aria-pressed="false"><span class="spectral-pill-dot"></span><span>460nm</span></button>
+      <button class="spectral-pill" type="button" data-mode="4" aria-pressed="false"><span class="spectral-pill-dot"></span><span>880nm</span></button>
+    </div>
+
+    <span class="console-divider" aria-hidden="true"></span>
+
+    <div class="explode-slider-group">
+      <label class="slider-label" for="labExplodeSlider">Explode</label>
+      <input class="optical-range" id="labExplodeSlider" type="range" min="0" max="100" value="0" aria-label="Lab exploded view progress" />
+      <span class="slider-val" id="labExplodeVal">00%</span>
+    </div>
+
+    <span class="console-divider" aria-hidden="true"></span>
+
+    <div class="swatches" role="group" aria-label="Lab body finish">
+      <button class="swatch active" type="button" data-key="black" title="MJF Matte Black" aria-label="MJF Matte Black finish" aria-pressed="true"><span class="swatch-fill"></span></button>
+      <button class="swatch" type="button" data-key="silver" title="Raw Anodized Silver" aria-label="Raw Anodized Silver finish" aria-pressed="false"><span class="swatch-fill"></span></button>
+      <button class="swatch" type="button" data-key="graphite" title="Studio Graphite" aria-label="Studio Graphite finish" aria-pressed="false"><span class="swatch-fill"></span></button>
+    </div>
+
+    <span class="console-divider" aria-hidden="true"></span>
+
+    <button class="cta-primary lab-reserve-mini" id="labReserveBtn" type="button">Reserve — £528</button>
+  </div>
+
+  <!-- Native 420vh Story Scroll Track -->
+  <main class="story-scroll-track" id="storyTrack" aria-label="toneScan visual narrative"></main>
+
+  <!-- Reservation Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="reserve-drawer" id="reserveDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drawerTitle">
+    <div class="drawer-top">
+      <span class="drawer-eyebrow">Tone Photographic · Complete Kit</span>
+      <button class="drawer-close" id="drawerCloseBtn" type="button" aria-label="Close reservation drawer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
-        <span class="pill-label">Light Store</span>
       </button>
     </div>
 
-    <button class="pill-btn standalone" id="storeBtn" type="button" aria-pressed="false" aria-label="Toggle Store View" title="Store View">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-        <line x1="3" y1="6" x2="21" y2="6"/>
-        <path d="M16 10a4 4 0 0 1-8 0"/>
-      </svg>
-      <span class="pill-label">Store View</span>
-    </button>
-  </div>
-
-  <!-- Top-Right Interaction Hint -->
-  <div class="hint" id="hintPill" role="status" aria-live="polite">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>
-      <path d="M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/>
-    </svg>
-    <span id="hintText">Click front buttons or Jog Dial · Drag to orbit</span>
-  </div>
-
-  <!-- Interactive 3D Stage -->
-  <div id="stage">
-    <canvas id="scene" aria-label="Interactive 3D showcase of Tone Photographic toneScan modular RGB film scanning system"></canvas>
-
-    <!-- 3D Projected Hotspots -->
-    <div id="hotspots" aria-label="Product feature hotspots">
-      <button class="hotspot" type="button" data-hotspot="0" aria-label="Feature 1: RGB Trichromatic and 880nm IR Light">1</button>
-      <button class="hotspot" type="button" data-hotspot="1" aria-label="Feature 2: Motorized Full-Auto Film Advance">2</button>
-      <button class="hotspot" type="button" data-hotspot="2" aria-label="Feature 3: CNC Aluminum and MJF Nylon Build">3</button>
+    <div>
+      <h2 class="drawer-title" id="drawerTitle">toneScan System</h2>
+      <p class="drawer-sub">Full-auto modular RGBW + 880nm IR camera scanning platform with motorized 35mm / 120 film transport.</p>
     </div>
 
-    <!-- Feature Detail Frosted-Glass Card -->
-    <aside class="info-card" id="infoCard" aria-hidden="true" aria-labelledby="infoTitle">
-      <div class="info-card-top">
-        <div class="info-badge">
-          <span class="info-badge-num" id="infoNum">1</span>
-          <span id="infoTag">Multi-Spectral Optics</span>
-        </div>
-        <button class="info-close" id="infoClose" type="button" aria-label="Close feature detail">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M18 6L6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-      <h3 class="info-title" id="infoTitle">RGB Trichromatic &amp; 880nm IR Light</h3>
-      <p class="info-desc" id="infoDesc">Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.</p>
-    </aside>
-
-    <!-- 5-Layer Exploded View Architecture Legend -->
-    <aside class="explode-badge" id="explodeBadge" aria-hidden="true">
-      <div class="explode-badge-title">5-Layer Modular Architecture</div>
-      <ol class="explode-list">
-        <li><strong>01</strong><span>Light Hood &amp; Modular 35mm/120 Carrier</span></li>
-        <li><strong>02</strong><span>Silicone Rollers &amp; Micro Stepper Drive</span></li>
-        <li><strong>03</strong><span>Optical Diffuser &amp; RGBW + 880nm IR LEDs</span></li>
-        <li><strong>04</strong><span>MJF Nylon Housing &amp; USB-C Control PCB</span></li>
-        <li><strong>05</strong><span>CNC Machined Aluminum Baseplate</span></li>
-      </ol>
-    </aside>
-
-    <!-- Multi-Spectral Switching & Motorized Advance Micro-HUD -->
-    <div class="scan-hud" id="scanHud" role="status" aria-live="polite" aria-hidden="true">
-      <div class="scan-hud-top">
-        <div class="scan-status">
-          <span class="scan-dot" id="scanDot"></span>
-          <span id="scanModeLabel">95 CRI WHITE · FULL SPECTRUM</span>
-        </div>
-        <div class="channel-pills" id="channelPills" aria-hidden="true">
-          <span class="ch-chip active" data-ch="0">W</span>
-          <span class="ch-chip" data-ch="1">R</span>
-          <span class="ch-chip" data-ch="2">G</span>
-          <span class="ch-chip" data-ch="3">B</span>
-          <span class="ch-chip" data-ch="4">IR</span>
-        </div>
-      </div>
-      <div class="scan-headline" id="scanHeadline">95 CRI White Preview — Frame 01/36</div>
-      <div class="scan-sub" id="scanSub">High-CRI daylight channel · Silicone carrier auto-advanced 1 frame</div>
+    <div class="drawer-price-block">
+      <span class="drawer-price">£528</span>
+      <span class="drawer-kit-note">Complete Kit · Open API</span>
     </div>
 
-    <!-- Bottom-Center Floating Glass Control Dock -->
-    <div class="dock-wrap">
-      <div class="finish-pill" id="finishName" aria-live="polite">MJF Matte Black</div>
-      <nav class="dock" aria-label="3D viewer controls">
-        <div class="swatches" role="group" aria-label="Finish colorways">
-          <button class="swatch active" type="button" data-key="black" data-tip="MJF Matte Black" aria-label="MJF Matte Black finish" aria-pressed="true">
-            <span class="swatch-fill"></span>
-          </button>
-          <button class="swatch" type="button" data-key="silver" data-tip="Raw Anodized Silver" aria-label="Raw Anodized Silver finish" aria-pressed="false">
-            <span class="swatch-fill"></span>
-          </button>
-          <button class="swatch" type="button" data-key="graphite" data-tip="Studio Graphite" aria-label="Studio Graphite finish" aria-pressed="false">
-            <span class="swatch-fill"></span>
-          </button>
-        </div>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <div class="controls">
-          <button class="ctrl-btn" id="autoRotateBtn" type="button" aria-pressed="true" aria-label="Toggle Auto-Rotate" title="Auto-Rotate">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-              <polyline points="21 3 21 9 15 9"/>
-            </svg>
-            <span class="btn-label">Auto-Rotate</span>
-          </button>
-
-          <button class="ctrl-btn" id="explodeBtn" type="button" aria-pressed="false" aria-label="Toggle Exploded View" title="Exploded View">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
-              <polyline points="2 12 12 17 22 12"/>
-              <polyline points="2 17 12 22 22 17"/>
-            </svg>
-            <span class="btn-label">Exploded View</span>
-          </button>
-
-          <button class="ctrl-btn" id="hotspotBtn" type="button" aria-pressed="true" aria-label="Toggle Hotspots" title="Hotspots">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"/>
-              <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>
-            </svg>
-            <span class="btn-label">Hotspots</span>
-          </button>
-
-          <button class="ctrl-btn" id="resetBtn" type="button" aria-label="Reset camera view" title="Reset View">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-              <path d="M3 3v5h5"/>
-            </svg>
-            <span class="btn-label">Reset View</span>
-          </button>
-
-          <button class="ctrl-btn" id="snapshotBtn" type="button" aria-label="Download Transparent Studio Snapshot PNG" title="Snapshot PNG">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-              <circle cx="12" cy="13" r="4"/>
-            </svg>
-            <span class="btn-label">Snapshot PNG</span>
-          </button>
-        </div>
-      </nav>
-    </div>
-  </div>
-
-  <!-- Store Split-View Panel -->
-  <aside class="store-panel" id="storePanel" aria-hidden="true" aria-label="Product details">
-    <span class="store-eyebrow">Tone Photographic · Modular System</span>
-    <h2 class="store-title">toneScan System — Full-Auto RGB Film Scanner</h2>
-    <div class="store-rating">
-      <span class="store-stars" aria-hidden="true">★★★★★</span>
-      <span>4.9 · Engineered for Lab-Grade Camera Scanning</span>
-    </div>
-
-    <div class="store-price-row">
-      <span class="store-price">£528</span>
-      <span class="store-installments">Kickstarter Complete Kit · Shopify Ready</span>
-    </div>
-
-    <div class="store-finish-block">
-      <div class="store-finish-label">Finish — <strong id="panelFinish">MJF Matte Black</strong></div>
-      <div class="store-swatches" role="group" aria-label="Select finish">
-        <button class="swatch panel-swatch active" type="button" data-key="black" aria-label="MJF Matte Black finish" aria-pressed="true">
-          <span class="swatch-fill"></span>
-        </button>
-        <button class="swatch panel-swatch" type="button" data-key="silver" aria-label="Raw Anodized Silver finish" aria-pressed="false">
-          <span class="swatch-fill"></span>
-        </button>
-        <button class="swatch panel-swatch" type="button" data-key="graphite" aria-label="Studio Graphite finish" aria-pressed="false">
-          <span class="swatch-fill"></span>
-        </button>
+    <div class="drawer-finish-section">
+      <div class="drawer-section-label">Enclosure Finish — <strong id="drawerFinishName">MJF Matte Black</strong></div>
+      <div class="drawer-finish-grid" role="group" aria-label="Select finish">
+        <button class="swatch drawer-swatch active" type="button" data-key="black" title="MJF Matte Black" aria-label="MJF Matte Black finish" aria-pressed="true"><span class="swatch-fill"></span></button>
+        <button class="swatch drawer-swatch" type="button" data-key="silver" title="Raw Anodized Silver" aria-label="Raw Anodized Silver finish" aria-pressed="false"><span class="swatch-fill"></span></button>
+        <button class="swatch drawer-swatch" type="button" data-key="graphite" title="Studio Graphite" aria-label="Studio Graphite finish" aria-pressed="false"><span class="swatch-fill"></span></button>
       </div>
     </div>
 
-    <ul class="store-specs">
+    <ul class="drawer-specs">
       <li>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-        <span><strong>RGB Trichromatic &amp; 880nm IR Light</strong> — Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.</span>
+        <span class="spec-k">Optical Array</span>
+        <span class="spec-v"><strong>5-Channel MCPCB</strong> — 630nm R, 525nm G, 460nm B, 95 CRI White &amp; 880nm IR dust scan</span>
       </li>
       <li>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-        <span><strong>Motorized Full-Auto Film Advance</strong> — Tactile front buttons, jog dial, and silicone-roller carrier advance 35mm or 120 rolls hands-off via USB-C.</span>
+        <span class="spec-k">Film Transport</span>
+        <span class="spec-v"><strong>Motorized Silicone Drive</strong> — Micro-stepper advance with 35mm &amp; 120 modular carriers</span>
       </li>
       <li>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-        <span><strong>CNC Aluminum &amp; MJF Nylon Build</strong> — Precision-machined aluminum base paired with a durable MJF nylon housing designed for modular camera scanning rigs.</span>
+        <span class="spec-k">Architecture</span>
+        <span class="spec-v"><strong>CNC 6061 Aluminum + MJF PA12</strong> — Diamond chamfered baseplate &amp; matte sintered chassis</span>
+      </li>
+      <li>
+        <span class="spec-k">Control &amp; I/O</span>
+        <span class="spec-v"><strong>STM32H7 · USB-C PD 40W</strong> — Tactile RGB rings, knurled Jog Dial, 2.5mm shutter trigger</span>
       </li>
     </ul>
 
-    <button class="add-to-cart" id="addToCart" type="button">Pre-Order Now — £528</button>
-    <p class="store-trust">USB-C PD 40W · 35mm &amp; 120 Modular Carriers · Open API</p>
+    <button class="cta-primary drawer-cta" id="confirmReserveBtn" type="button">Confirm Reservation — £528</button>
+    <p class="drawer-trust">Ships Worldwide · Modular 35mm + 120 Carriers Included</p>
   </aside>
 
   <!-- Confirmation Toast -->
@@ -1719,9 +2198,6 @@
     </svg>
     <span id="toastText">Reserved</span>
   </div>
-
-  <!-- Snapshot Camera Flash -->
-  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -1735,7 +2211,6 @@
     const canvas = document.getElementById('scene');
     let stageW = stage.clientWidth || window.innerWidth;
     let stageH = stage.clientHeight || window.innerHeight;
-    let storeViewActive = false;
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -1849,73 +2324,121 @@
     const envRT = buildStudioSoftboxEnv(renderer);
     scene.environment = envRT.texture;
 
+
     // -------------------------------------------------------------------------
-    // 2. Camera & Responsive Flagship Hero / 3/4 Elevated Exploded Framing
+    // 2. Camera, Responsive Chapter Keyframe Poses & Dual-Mode OrbitControls
     // -------------------------------------------------------------------------
     const camera = new THREE.PerspectiveCamera(32, stageW / stageH, 0.08, 100);
 
-    const BASE_TARGET = new THREE.Vector3(0, 0.08, 0);
-    const BASE_CAM_OFFSET = new THREE.Vector3(2.95, 2.25, 5.15);
-
-    function getStageAspect() {
-      if (storeViewActive) {
-        if (window.innerWidth > 860) {
-          return (window.innerWidth * 0.65) / window.innerHeight;
-        }
-        return window.innerWidth / (window.innerHeight * 0.54);
-      }
-      return window.innerWidth / window.innerHeight;
+    function getAspectScale(aspect) {
+      if (aspect < 0.72) return Math.min(2.02, Math.max(1.32, 1.04 / aspect));
+      if (aspect < 1.15) return 1.0 + ((1.15 - aspect) / 0.43) * 0.28;
+      return 1.0;
     }
 
-    function getDefaultView() {
-      const aspect = getStageAspect();
-      let scale = aspect < 0.72
-        ? Math.min(1.78, Math.max(1.22, 0.96 / aspect))
-        : aspect < 1.05
-          ? 1.18
-          : 1.0;
-      const target = BASE_TARGET.clone();
-      if (storeViewActive && window.innerWidth <= 860) {
-        scale = Math.max(scale, 1.32);
-        target.y -= 0.04;
-      } else if (aspect < 0.72) {
-        target.y -= 0.05;
-      }
-      const position = target.clone().addScaledVector(BASE_CAM_OFFSET, scale);
-      return { position, target };
-    }
+    function computeStoryPose(p, manualFinaleExplode = 0) {
+      const w = stageW || window.innerWidth;
+      const h = stageH || window.innerHeight;
+      const aspect = w / Math.max(h, 1);
+      const compact = w <= 820;
+      const aScale = getAspectScale(aspect);
 
-    function getExplodedView() {
-      const aspect = getStageAspect();
-      const scale = aspect < 0.72
-        ? Math.min(1.92, Math.max(1.36, 1.12 / aspect))
-        : aspect < 1.12
-          ? 1.28
-          : 1.08;
-      const target = new THREE.Vector3(0.0, 0.94, 0.0);
-      // 3/4 elevated top-down perspective showcasing all 5 vertically separated hardware layers cleanly above bottom dock
-      const offset = new THREE.Vector3(5.15, 4.15, 7.35);
-      return {
-        position: target.clone().addScaledVector(offset, scale),
-        target
+      // Keyframe 1: Hero (0% - 25%) — low-angle 3/4 studio shot highlighting glowing 35mm film + CNC aluminum base
+      const heroTarget = new THREE.Vector3(0.0, compact ? 0.04 : 0.06, 0.0);
+      const heroOffset = new THREE.Vector3(2.90, compact ? 1.76 : 1.66, 5.42).multiplyScalar(aScale);
+      const heroPos = heroTarget.clone().add(heroOffset);
+
+      // Keyframe 2a/2b: Multi-Spectral Optics (25% - 55%) — elevated close-up on film gate & angled front control panel
+      // Desktop frames scanner cleanly in the right 56%; mobile lifts scanner cleanly into upper 48% above optics card
+      const opticsTarget = compact
+        ? new THREE.Vector3(0.0, -0.78, 0.10)
+        : new THREE.Vector3(aspect < 1.25 ? -1.16 : -1.08, 0.12, 0.08);
+      const opticsScale = compact ? aScale * 0.94 : (aspect < 1.28 ? 1.16 : 1.02);
+      const opticsStartPos = opticsTarget.clone().add(
+        new THREE.Vector3(compact ? 0.78 : 1.72, compact ? 2.74 : 2.86, compact ? 4.78 : 4.38).multiplyScalar(opticsScale)
+      );
+      const opticsEndPos = opticsTarget.clone().add(
+        new THREE.Vector3(compact ? 0.40 : 1.14, compact ? 2.58 : 2.66, compact ? 4.54 : 4.04).multiplyScalar(opticsScale)
+      );
+
+      // Keyframe 3: Exploded Architecture (55% - 82%) — 3/4 elevated top-down view framing all 5 vertical layers
+      const expScale = aspect < 0.72
+        ? Math.min(2.14, Math.max(1.48, 1.18 / aspect))
+        : aspect < 1.24
+          ? 1.12 + ((1.24 - aspect) / 0.52) * 0.30
+          : 1.12;
+      const expTarget = new THREE.Vector3(compact ? 0.0 : 0.06, compact ? 0.80 : 0.94, 0.0);
+      const expPos = expTarget.clone().add(
+        new THREE.Vector3(4.92, 3.84, 7.36).multiplyScalar(expScale)
+      );
+
+      // Keyframe 4: Interactive Finale (82% - 100%) — clean centered flagship orbit pose with crisp top & rail margins
+      const finTargetBase = new THREE.Vector3(0.0, compact ? -0.50 : -0.22, 0.0);
+      const finPosBase = finTargetBase.clone().add(
+        new THREE.Vector3(3.08, compact ? 2.32 : 2.26, compact ? 5.65 : 5.50).multiplyScalar(aScale)
+      );
+      // If user drags Finale Explode Slider, smoothly pull camera to frame all 5 layers
+      const finTarget = finTargetBase.clone().lerp(expTarget, manualFinaleExplode);
+      const finPos = finPosBase.clone().lerp(expPos, manualFinaleExplode);
+
+      const sstep = (e0, e1, x) => {
+        const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
       };
+
+      const pos = new THREE.Vector3();
+      const target = new THREE.Vector3();
+
+      if (p <= 0.28) {
+        const t = sstep(0.04, 0.28, p);
+        pos.lerpVectors(heroPos, opticsStartPos, t);
+        target.lerpVectors(heroTarget, opticsTarget, t);
+      } else if (p <= 0.52) {
+        const t = sstep(0.28, 0.52, p);
+        pos.lerpVectors(opticsStartPos, opticsEndPos, t);
+        target.copy(opticsTarget);
+      } else if (p <= 0.74) {
+        const t = sstep(0.52, 0.74, p);
+        pos.lerpVectors(opticsEndPos, expPos, t);
+        target.lerpVectors(opticsTarget, expTarget, t);
+      } else if (p <= 0.81) {
+        // Gentle micro-orbit parallax across full explosion plateau
+        const t = (p - 0.74) / 0.07;
+        pos.copy(expPos);
+        pos.x -= t * 0.42;
+        pos.z += t * 0.22;
+        target.copy(expTarget);
+      } else {
+        const t = sstep(0.81, 0.90, p);
+        const expHoldPos = expPos.clone();
+        expHoldPos.x -= 0.42;
+        expHoldPos.z += 0.22;
+        pos.lerpVectors(expHoldPos, finPos, t);
+        target.lerpVectors(expTarget, finTarget, t);
+      }
+
+      return { position: pos, target };
     }
 
-    const initialView = getDefaultView();
-    camera.position.copy(initialView.position);
+    const initialPose = computeStoryPose(0);
+    camera.position.copy(initialPose.position);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(initialView.target);
+    controls.target.copy(initialPose.target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.enableRotate = false;
+    controls.enabled = false;
     controls.minDistance = 2.0;
     controls.maxDistance = 15.0;
     controls.minPolarAngle = 0.14;
     controls.maxPolarAngle = Math.PI * 0.495;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.55;
+    controls.autoRotate = false;
     controls.update();
+    // Restore vertical touch scroll in Story Mode (OrbitControls sets touch-action: none in constructor)
+    canvas.style.touchAction = 'pan-y';
 
     // -------------------------------------------------------------------------
     // 3. Studio Softbox Lighting & Ground Contact Shadow (Zero Solid Disk Base)
@@ -4160,59 +4683,58 @@
       m.receiveShadow = false;
     });
 
+
     // =========================================================================
-    // 3 Feature Hotspot Anchors on 3D Model
+    // 7. 5-Layer Precision 3D Anchors & Real-Time 1px SVG Engineering Callouts
     // =========================================================================
-    const anchors = {};
-
-    // Hotspot 1: Multi-Spectral Optical Window & Diffuser (front-left exposed luminous deck)
-    const opticsAnchor = new THREE.Object3D();
-    opticsAnchor.position.set(-0.86, DIFFUSER_Y + 0.07, 0.50);
-    diffuserSubGroup.add(opticsAnchor);
-    anchors.optics = { node: opticsAnchor, localNormal: new THREE.Vector3(-0.25, 0.9, 0.35).normalize() };
-
-    // Hotspot 2: Motorized Full-Auto Film Advance (front-right motorized carrier advance knob & exit tray)
-    const motorAnchor = new THREE.Object3D();
-    motorAnchor.position.set(0.84, CARRIER_Y_BOT + 0.24, 0.50);
-    layerCarrier.add(motorAnchor);
-    anchors.motor = { node: motorAnchor, localNormal: new THREE.Vector3(0.42, 0.48, 0.76).normalize() };
-
-    // Hotspot 3: CNC Aluminum Base & MJF Nylon Chassis (right-side CNC aluminum chamfer, zero overlap with front buttons!)
-    const chassisAnchor = new THREE.Object3D();
-    chassisAnchor.position.set(1.42, -0.44, -0.18);
-    layerHousing.add(chassisAnchor);
-    anchors.chassis = { node: chassisAnchor, localNormal: new THREE.Vector3(0.88, -0.12, 0.44).normalize() };
-
-    // -------------------------------------------------------------------------
-    // 7. Hotspots Configuration & Smooth Cinematic Camera Fly-To Engine
-    // -------------------------------------------------------------------------
-    const HOTSPOTS = [
+    const ARCH_CALLOUT_SPECS = [
       {
-        num: '1',
-        tag: 'Multi-Spectral Optics',
-        title: 'RGB Trichromatic & 880nm IR Light',
-        desc: 'Dedicated red, green, blue LED arrays plus 95 CRI white and 880nm infrared channels for lab-grade color and dust removal.',
-        anchor: anchors.optics,
-        camOffset: new THREE.Vector3(-1.35, 1.85, 2.05)
+        parent: layerCarrier,
+        pos: new THREE.Vector3(0.84, CARRIER_Y_BOT + 0.20, 0.18),
+        side: 'right'
       },
       {
-        num: '2',
-        tag: 'Motorized Transport',
-        title: 'Motorized Full-Auto Film Advance',
-        desc: 'Tactile front buttons, jog dial, and silicone-roller carrier advance 35mm or 120 rolls hands-off via USB-C.',
-        anchor: anchors.motor,
-        camOffset: new THREE.Vector3(1.55, 0.96, 2.55)
+        parent: layerMotor,
+        pos: new THREE.Vector3(-0.68, MOTOR_Y + 0.10, 0.20),
+        side: 'left'
       },
       {
-        num: '3',
-        tag: 'Precision Hardware',
-        title: 'CNC Aluminum & MJF Nylon Build',
-        desc: 'Precision-machined aluminum base paired with a durable MJF nylon housing designed for modular camera scanning rigs.',
-        anchor: anchors.chassis,
-        camOffset: new THREE.Vector3(1.55, 1.05, -3.55),
-        lookOffset: new THREE.Vector3(-1.15, 0.25, -0.45)
+        parent: ledBoardSubGroup,
+        pos: new THREE.Vector3(0.96, LED_BOARD_Y + 0.08, 0.12),
+        side: 'right'
+      },
+      {
+        parent: layerHousing,
+        pos: new THREE.Vector3(-1.42, -0.06, 0.26),
+        side: 'left'
+      },
+      {
+        parent: layerBase,
+        pos: new THREE.Vector3(1.36, BASE_Y_BOT + 0.06, 0.28),
+        side: 'right'
       }
     ];
+
+    const archCalloutsEl = document.getElementById('archCallouts');
+    const calloutSvg = document.getElementById('calloutSvg');
+    const calloutGroups = Array.from(document.querySelectorAll('.callout-svg-group'));
+    const calloutLabels = Array.from(document.querySelectorAll('.callout-label'));
+
+    const calloutAnchors = ARCH_CALLOUT_SPECS.map((spec, idx) => {
+      const node = new THREE.Object3D();
+      node.position.copy(spec.pos);
+      spec.parent.add(node);
+      const grp = calloutGroups[idx];
+      return {
+        node,
+        side: spec.side,
+        group: grp,
+        line: grp.querySelector('.callout-line'),
+        ring: grp.querySelector('.callout-ring'),
+        dot: grp.querySelector('.callout-dot'),
+        label: calloutLabels[idx]
+      };
+    });
 
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -4222,29 +4744,16 @@
       return 1 - Math.pow(1 - t, 3);
     }
 
-    let activeTween = null;
-
-    function flyTo(targetCamPos, targetLookAt, durationMs = 1050, easingFn = easeOutCubic) {
-      activeTween = {
-        startPos: camera.position.clone(),
-        endPos: targetCamPos.clone(),
-        startTarget: controls.target.clone(),
-        endTarget: targetLookAt.clone(),
-        startTime: performance.now(),
-        duration: durationMs,
-        easingFn
-      };
-      controls.enabled = false;
-    }
-
     // -------------------------------------------------------------------------
-    // 8. Killer Feature: Multi-Spectral Light Switching + Automatic Film Advance
-    //    5 Modes: 95 CRI White -> Red -> Green -> Blue -> 880nm IR Dust Scan
+    // 8. Killer Feature: 5-Channel Multi-Spectral Light Switching +
+    //    Motorized Film Advance + Physical Front Button & Jog Dial Feedback
     // -------------------------------------------------------------------------
     const OPTICAL_MODES = [
       {
         name: '95 CRI White',
-        statusTitle: '95 CRI WHITE · FULL SPECTRUM',
+        shortBadge: '5200K · 95 CRI',
+        targetLayer: 'FULL PROOF',
+        statusTitle: '95 CRI WHITE · 5200K',
         headlinePrefix: '95 CRI White Preview',
         sub: 'High-CRI 5200K daylight array · Natural color proofing & gate framing',
         panelHex: '#0a0a0c',
@@ -4259,11 +4768,14 @@
         filmEmissiveInt: 0.64,
         activeRing: -1,
         ledDotIndex: 0,
-        activeLedChannel: 'white'
+        activeLedChannel: 'white',
+        linkedBtnIdx: 0
       },
       {
         name: 'Red Channel',
-        statusTitle: 'TRICHROMATIC · RED 630NM',
+        shortBadge: '630NM · RED',
+        targetLayer: 'CYAN DYE',
+        statusTitle: 'TRICHROMATIC · 630NM RED',
         headlinePrefix: 'RGB Trichromatic Capture',
         sub: 'Narrowband 630nm Red LED array · Dedicated cyan dye layer capture',
         panelHex: '#080404',
@@ -4278,11 +4790,14 @@
         filmEmissiveInt: 0.72,
         activeRing: 0,
         ledDotIndex: 0,
-        activeLedChannel: 'red'
+        activeLedChannel: 'red',
+        linkedBtnIdx: 3
       },
       {
         name: 'Green Channel',
-        statusTitle: 'TRICHROMATIC · GREEN 525NM',
+        shortBadge: '525NM · GREEN',
+        targetLayer: 'MAGENTA DYE',
+        statusTitle: 'TRICHROMATIC · 525NM GRN',
         headlinePrefix: 'RGB Trichromatic Capture',
         sub: 'Narrowband 525nm Green LED array · Dedicated magenta dye layer capture',
         panelHex: '#040805',
@@ -4297,11 +4812,14 @@
         filmEmissiveInt: 0.68,
         activeRing: 1,
         ledDotIndex: 1,
-        activeLedChannel: 'green'
+        activeLedChannel: 'green',
+        linkedBtnIdx: 4
       },
       {
         name: 'Blue Channel',
-        statusTitle: 'TRICHROMATIC · BLUE 460NM',
+        shortBadge: '460NM · BLUE',
+        targetLayer: 'YELLOW DYE',
+        statusTitle: 'TRICHROMATIC · 460NM BLU',
         headlinePrefix: 'RGB Trichromatic Capture',
         sub: 'Narrowband 460nm Blue LED array · Dedicated yellow dye layer capture',
         panelHex: '#04060c',
@@ -4316,11 +4834,14 @@
         filmEmissiveInt: 0.72,
         activeRing: 2,
         ledDotIndex: 2,
-        activeLedChannel: 'blue'
+        activeLedChannel: 'blue',
+        linkedBtnIdx: 5
       },
       {
         name: '880nm IR Dust Scan',
-        statusTitle: 'INFRARED · 880NM DUST SCAN',
+        shortBadge: '880NM · IR',
+        targetLayer: 'DUST MAP',
+        statusTitle: 'INFRARED · 880NM SAFELIGHT',
         headlinePrefix: '880nm IR Dust Scan',
         sub: 'Deep-crimson 880nm infrared channel · Automated dust & scratch mapping',
         panelHex: '#060203',
@@ -4335,23 +4856,28 @@
         filmEmissiveInt: 0.56,
         activeRing: -2,
         ledDotIndex: 2,
-        activeLedChannel: 'ir'
+        activeLedChannel: 'ir',
+        linkedBtnIdx: 2
       }
     ];
 
-    const scanHud = document.getElementById('scanHud');
-    const scanDot = document.getElementById('scanDot');
-    const scanModeLabel = document.getElementById('scanModeLabel');
-    const scanHeadline = document.getElementById('scanHeadline');
-    const scanSub = document.getElementById('scanSub');
-    const channelChips = Array.from(document.querySelectorAll('.ch-chip'));
+    const glowLayers = Array.from(document.querySelectorAll('.glow-layer'));
+    const spectralPills = Array.from(document.querySelectorAll('.spectral-pill'));
+    const navSpectralText = document.getElementById('navSpectralText');
+    const optSpecVal = document.getElementById('optSpecVal');
+    const optLayerVal = document.getElementById('optLayerVal');
+    const optFrameVal = document.getElementById('optFrameVal');
+    const hardwareHud = document.getElementById('hardwareHud');
+    const hudMode = document.getElementById('hudMode');
+    const hudFrame = document.getElementById('hudFrame');
+    const hudSource = document.getElementById('hudSource');
 
     let currentModeIdx = 0;
     let currentFrameNum = 1;
+    let manualFrameOffset = 0;
     const TOTAL_FRAMES = 36;
     const FRAME_UV_STEP = 1 / filmTexData.framesPerTile; // Exact 1-frame pitch = 0.125
 
-    // Smoothly interpolated optical & motorized transport states
     const opticalState = {
       panelColor: new THREE.Color(OPTICAL_MODES[0].panelHex),
       emissiveColor: new THREE.Color(OPTICAL_MODES[0].emissiveHex),
@@ -4426,25 +4952,73 @@
       jogLedMat.emissive.set(m.dotHex);
       jogLedMat.emissiveIntensity = 1.95;
 
-      // Update internal MCPCB 5-channel LED array dies (dramatically visible in Exploded View!)
+      // Update internal MCPCB 5-channel LED array dies (dramatically visible in Exploded View)
       for (const chKey of Object.keys(ledChannelMats)) {
         ledChannelMats[chKey].emissiveIntensity = chKey === m.activeLedChannel ? 3.2 : 0.14;
       }
 
-      // Sync HUD pills & dot accent
-      document.documentElement.style.setProperty('--optical-accent', m.dotHex);
-      scanDot.style.background = m.dotHex;
-      scanDot.style.boxShadow = `0 0 12px ${m.dotHex}`;
-      channelChips.forEach((chip) => {
-        chip.classList.toggle('active', Number(chip.dataset.ch) === modeIdx);
+      // Sync darkroom ambient glow layers, CSS spectral accent, nav telemetry & all capsule buttons
+      document.documentElement.style.setProperty('--spectral-accent', m.dotHex);
+      glowLayers.forEach((layer) => {
+        layer.classList.toggle('active', Number(layer.dataset.mode) === modeIdx);
       });
+      spectralPills.forEach((pill) => {
+        const active = Number(pill.dataset.mode) === modeIdx;
+        pill.classList.toggle('active', active);
+        pill.setAttribute('aria-pressed', String(active));
+      });
+      navSpectralText.textContent = m.shortBadge;
+      optSpecVal.textContent = m.shortBadge;
+      optLayerVal.textContent = m.targetLayer;
+    }
+
+    function advanceFilmOneFrame(now) {
+      currentFrameNum = (currentFrameNum % TOTAL_FRAMES) + 1;
+      manualFrameOffset = (manualFrameOffset + 1) % TOTAL_FRAMES;
+      transportState.fromUv = transportState.currentUv;
+      transportState.toUv = transportState.toUv + FRAME_UV_STEP;
+      transportState.fromRollerAngle = transportState.currentRollerAngle;
+      transportState.toRollerAngle = transportState.toRollerAngle - Math.PI * 1.15;
+      transportState.startTime = now;
+      transportState.animating = true;
+
+      const frameStr = `FRAME ${String(currentFrameNum).padStart(2, '0')}/${TOTAL_FRAMES}`;
+      optFrameVal.textContent = frameStr;
+      flashFilmRailFrame();
+      return frameStr;
+    }
+
+    function showHardwareHud(modeObj, frameStr, sourceLabel, now) {
+      hudMode.textContent = modeObj.statusTitle;
+      hudFrame.textContent = frameStr;
+      hudSource.textContent = sourceLabel;
+      hardwareHud.classList.add('open');
+      hardwareHud.setAttribute('aria-hidden', 'false');
+      opticalState.hudOpen = true;
+      opticalState.hudHideAt = now + 3400;
+    }
+
+    function selectOpticalMode(modeIdx, sourceLabel = 'OPTICAL LAB') {
+      if (!OPTICAL_MODES[modeIdx]) return;
+      const now = performance.now();
+      currentModeIdx = modeIdx;
+      applyOpticalTarget(currentModeIdx);
+
+      // Actuate linked physical 3D front button for crisp tactile realism
+      const linkedBtn = interactiveButtons[OPTICAL_MODES[modeIdx].linkedBtnIdx];
+      if (linkedBtn) {
+        linkedBtn.targetTravel = 0.020;
+        linkedBtn.releaseAt = now + 150;
+      }
+
+      const frameStr = advanceFilmOneFrame(now);
+      showHardwareHud(OPTICAL_MODES[currentModeIdx], frameStr, sourceLabel, now);
     }
 
     function triggerCycleAndAdvance(controlMeta) {
-      dismissHint();
       const now = performance.now();
 
-      // 1. Tactile Hardware Actuation (real button press-rebound OR knurled Jog Dial 1-notch click)
+      // 1. Tactile Hardware Actuation (real button press-rebound OR knurled Jog Dial 1-notch detent)
       if (controlMeta.type === 'button') {
         const b = interactiveButtons[controlMeta.btnIndex];
         if (b) {
@@ -4453,7 +5027,7 @@
         }
       } else if (controlMeta.type === 'jog') {
         transportState.jogFromAngle = transportState.jogCurrentAngle;
-        transportState.jogToAngle = transportState.jogToAngle - (Math.PI / 6); // 30 deg tactile detent notch
+        transportState.jogToAngle = transportState.jogToAngle - (Math.PI / 6);
         transportState.jogStartTime = now;
         transportState.jogAnimating = true;
       }
@@ -4463,28 +5037,20 @@
       applyOpticalTarget(currentModeIdx);
 
       // 3. Smooth Motorized 1-Frame Film Advance (+ Synchronized Rollers, Gears & Knobs)
-      currentFrameNum = (currentFrameNum % TOTAL_FRAMES) + 1;
-      transportState.fromUv = transportState.currentUv;
-      transportState.toUv = transportState.toUv + FRAME_UV_STEP;
-      transportState.fromRollerAngle = transportState.currentRollerAngle;
-      transportState.toRollerAngle = transportState.toRollerAngle - Math.PI * 1.15;
-      transportState.startTime = now;
-      transportState.animating = true;
+      const frameStr = advanceFilmOneFrame(now);
 
-      // 4. Minimalist Bottom Capture Status HUD Popup
-      const m = OPTICAL_MODES[currentModeIdx];
-      const frameStr = `${String(currentFrameNum).padStart(2, '0')}/${TOTAL_FRAMES}`;
-      scanModeLabel.textContent = m.statusTitle;
-      scanHeadline.textContent = `${m.headlinePrefix} — Frame ${frameStr}`;
-      scanSub.textContent = m.sub;
-
-      scanHud.classList.add('open');
-      scanHud.setAttribute('aria-hidden', 'false');
-      opticalState.hudOpen = true;
-      opticalState.hudHideAt = now + 4200;
+      // 4. Minimalist Top Telemetry Micro-HUD Feedback
+      showHardwareHud(OPTICAL_MODES[currentModeIdx], frameStr, controlMeta.label || 'CONTROL', now);
     }
 
-    // Raycaster Pointer Handling (Seamlessly coexists with OrbitControls dragging)
+    spectralPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const idx = Number(pill.dataset.mode);
+        selectOpticalMode(idx, OPTICAL_MODES[idx].shortBadge);
+      });
+    });
+
+    // Raycaster Pointer Handling (Works in BOTH Story Mode & Free 3D Lab!)
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
 
@@ -4502,6 +5068,7 @@
     }
 
     let downPointer = null;
+    let isDragging = false;
 
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -4532,13 +5099,13 @@
     canvas.addEventListener('pointercancel', finishPointer);
 
     // -------------------------------------------------------------------------
-    // 9. Smooth Colorway Material Transition (420ms, synced across dock & store)
+    // 9. Smooth Colorway Material Transition (Synced across Finale, Lab & Drawer)
     // -------------------------------------------------------------------------
     let activeColorway = 'black';
     let materialLerp = null;
 
-    const finishNameEl = document.getElementById('finishName');
-    const panelFinishEl = document.getElementById('panelFinish');
+    const finaleFinishName = document.getElementById('finaleFinishName');
+    const drawerFinishName = document.getElementById('drawerFinishName');
     const swatchButtons = Array.from(document.querySelectorAll('.swatch'));
 
     function switchColorway(key) {
@@ -4573,14 +5140,8 @@
         btn.setAttribute('aria-pressed', String(isCurrent));
       });
 
-      finishNameEl.classList.add('fading');
-      if (panelFinishEl) {
-        panelFinishEl.textContent = spec.name;
-      }
-      window.setTimeout(() => {
-        finishNameEl.textContent = spec.name;
-        finishNameEl.classList.remove('fading');
-      }, 150);
+      finaleFinishName.textContent = spec.name;
+      drawerFinishName.textContent = spec.name;
     }
 
     swatchButtons.forEach((btn) => {
@@ -4588,80 +5149,73 @@
     });
 
     // -------------------------------------------------------------------------
-    // 10. Dark Studio / Light Store Theme Transition (600ms smooth lerp)
+    // 10. 5-Layer Vertical Axis Explode Engine & Reservation Side Drawer
     // -------------------------------------------------------------------------
-    const THEMES = {
-      dark: {
-        exposure: 1.14,
-        key: 2.45,
-        fill: 1.12,
-        rimCool: 2.75,
-        rimWarm: 1.75,
-        top: 1.45,
-        hemi: 0.34,
-        shadow: 0.36,
-        glow: 0.32,
-        contact: 0.62
-      },
-      light: {
-        exposure: 1.10,
-        key: 2.60,
-        fill: 1.45,
-        rimCool: 1.55,
-        rimWarm: 1.10,
-        top: 1.30,
-        hemi: 0.72,
-        shadow: 0.17,
-        glow: 0.0,
-        contact: 0.32
-      }
-    };
+    let currentExplode = 0;
+    let finaleManualExplode = null;
+    let labExplodeTarget = 0;
 
-    let activeTheme = 'dark';
-    let themeLerp = null;
-
-    const themeDarkBtn = document.getElementById('themeDark');
-    const themeLightBtn = document.getElementById('themeLight');
-
-    function setTheme(name) {
-      if (!THEMES[name] || name === activeTheme) return;
-      activeTheme = name;
-      const isLight = name === 'light';
-      document.body.classList.toggle('theme-light', isLight);
-      themeDarkBtn.setAttribute('aria-pressed', String(!isLight));
-      themeLightBtn.setAttribute('aria-pressed', String(isLight));
-
-      const dst = THEMES[name];
-      themeLerp = {
-        startTime: performance.now(),
-        duration: 600,
-        from: {
-          exposure: renderer.toneMappingExposure,
-          key: keyLight.intensity,
-          fill: fillLight.intensity,
-          rimCool: rimLightCool.intensity,
-          rimWarm: rimLightWarm.intensity,
-          top: topLight.intensity,
-          hemi: hemiLight.intensity,
-          shadow: shadowFloor.material.opacity,
-          glow: floorGlow.material.opacity,
-          contact: contactShadow.material.opacity
-        },
-        to: { ...dst }
-      };
+    function applyExplode(p) {
+      // Layer 5: CNC Machined Aluminum Baseplate stays anchored smoothly above contact shadow floor
+      layerBase.position.y          = 0.00;
+      // Layer 4: Matte MJF Nylon Housing + USB-C Main Control PCB
+      layerHousing.position.y       = 0.86 * p;
+      controlPcbSubGroup.position.y = -0.34 * p;
+      // Layer 3: Optical Diffuser Plate & RGBW + 880nm IR High-Density LED Board
+      layerOptics.position.y        = 1.42 * p;
+      diffuserSubGroup.position.y   = 0.16 * p;
+      // Layer 2: Silicone Roller Advance Mechanism & Micro Stepper Motor Module
+      layerMotor.position.y         = 1.84 * p;
+      // Layer 1: Light Hood & Modular 35mm/120 Carrier Frame + 35mm Film Strip
+      layerCarrier.position.y       = 2.30 * p;
     }
 
-    themeDarkBtn.addEventListener('click', () => setTheme('dark'));
-    themeLightBtn.addEventListener('click', () => setTheme('light'));
+    const finaleExplodeSlider = document.getElementById('finaleExplodeSlider');
+    const finaleExplodeVal = document.getElementById('finaleExplodeVal');
+    const labExplodeSlider = document.getElementById('labExplodeSlider');
+    const labExplodeVal = document.getElementById('labExplodeVal');
+    const explodeMeterFill = document.getElementById('explodeMeterFill');
+    const explodeMeterVal = document.getElementById('explodeMeterVal');
 
-    // -------------------------------------------------------------------------
-    // 11. Toast, 5-Layer Vertical Exploded View, Store Split-View & Snapshot PNG
-    // -------------------------------------------------------------------------
+    function syncExplodeReadouts(val01, syncSliders = true) {
+      const pct = Math.round(THREE.MathUtils.clamp(val01, 0, 1) * 100);
+      const pctStr = `${String(pct).padStart(2, '0')}%`;
+      if (syncSliders) {
+        finaleExplodeSlider.value = String(pct);
+        labExplodeSlider.value = String(pct);
+      }
+      finaleExplodeVal.textContent = pctStr;
+      labExplodeVal.textContent = pctStr;
+      explodeMeterFill.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+      explodeMeterVal.textContent = `SEPARATION ${pctStr}`;
+    }
+
+    finaleExplodeSlider.addEventListener('input', () => {
+      const v = Number(finaleExplodeSlider.value) / 100;
+      finaleManualExplode = v;
+      labExplodeTarget = v;
+      labExplodeSlider.value = finaleExplodeSlider.value;
+      syncExplodeReadouts(v, false);
+    });
+
+    labExplodeSlider.addEventListener('input', () => {
+      const v = Number(labExplodeSlider.value) / 100;
+      labExplodeTarget = v;
+      finaleExplodeSlider.value = labExplodeSlider.value;
+      syncExplodeReadouts(v, false);
+    });
+
+    // Reservation Slide-Over Drawer & Toast
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const reserveDrawer = document.getElementById('reserveDrawer');
+    const openReserveBtn = document.getElementById('openReserveBtn');
+    const labReserveBtn = document.getElementById('labReserveBtn');
+    const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+    const confirmReserveBtn = document.getElementById('confirmReserveBtn');
     const toastEl = document.getElementById('toast');
     const toastTextEl = document.getElementById('toastText');
-    const flashOverlay = document.getElementById('flashOverlay');
-    const explodeBadge = document.getElementById('explodeBadge');
     let toastTimer = null;
+    let drawerOpen = false;
 
     function showToast(message) {
       toastTextEl.textContent = message;
@@ -4670,287 +5224,205 @@
       toastTimer = window.setTimeout(() => {
         toastEl.classList.remove('show');
         toastTimer = null;
-      }, 2400);
+      }, 2800);
     }
 
-    // 5-Layer Precision Vertical Axis Exploded View (Zero Clipping!)
-    const explodeBtn = document.getElementById('explodeBtn');
-    const explodeState = {
-      active: false,
-      value: 0,
-      from: 0,
-      to: 0,
-      t0: 0,
-      dur: 980,
-      animating: false
-    };
-
-    function applyExplode(p) {
-      // Layer 5: CNC Machined Aluminum Baseplate stays anchored smoothly above contact shadow floor
-      layerBase.position.y        = 0.00;
-      // Layer 4: Matte MJF Nylon Housing + USB-C Main Control PCB (PCB clearly floats visible between shell & CNC base!)
-      layerHousing.position.y     = 0.86 * p;
-      controlPcbSubGroup.position.y = -0.34 * p;
-      // Layer 3: Optical Diffuser Plate & RGBW + 880nm IR High-Density LED Board
-      layerOptics.position.y      = 1.42 * p;
-      diffuserSubGroup.position.y = 0.16 * p;
-      // Layer 2: Silicone Roller Advance Mechanism & Micro Stepper Motor Module
-      layerMotor.position.y       = 1.84 * p;
-      // Layer 1: Light Hood & Modular 35mm/120 Carrier Frame + 35mm Film Strip
-      layerCarrier.position.y     = 2.30 * p;
+    function setDrawerOpen(open) {
+      drawerOpen = open;
+      document.body.classList.toggle('drawer-open', open);
+      reserveDrawer.setAttribute('aria-hidden', String(!open));
+      drawerBackdrop.setAttribute('aria-hidden', String(!open));
     }
 
-    explodeBtn.addEventListener('click', () => {
-      dismissHint();
-      explodeState.active = !explodeState.active;
-      explodeBtn.setAttribute('aria-pressed', String(explodeState.active));
-      explodeBadge.classList.toggle('show', explodeState.active);
-      explodeBadge.setAttribute('aria-hidden', String(!explodeState.active));
-      explodeState.from = explodeState.value;
-      explodeState.to = explodeState.active ? 1 : 0;
-      explodeState.t0 = performance.now();
-      explodeState.animating = true;
+    openReserveBtn.addEventListener('click', () => setDrawerOpen(true));
+    labReserveBtn.addEventListener('click', () => setDrawerOpen(true));
+    drawerCloseBtn.addEventListener('click', () => setDrawerOpen(false));
+    drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
 
-      if (activeHotspotIndex !== -1) {
-        closeHotspot(false);
-      }
-
-      if (explodeState.active) {
-        setAutoRotate(false);
-        const expView = getExplodedView();
-        flyTo(expView.position, expView.target, 1020, easeOutCubic);
-      } else {
-        const def = getDefaultView();
-        flyTo(def.position, def.target, 920, easeOutCubic);
-      }
-    });
-
-    // Store Split-View Toggle & Pre-Order CTA
-    const storeBtn = document.getElementById('storeBtn');
-    const storePanel = document.getElementById('storePanel');
-    const addToCartBtn = document.getElementById('addToCart');
-
-    storeBtn.addEventListener('click', () => {
-      dismissHint();
-      storeViewActive = !storeViewActive;
-      document.body.classList.toggle('store-view', storeViewActive);
-      storeBtn.setAttribute('aria-pressed', String(storeViewActive));
-      storePanel.setAttribute('aria-hidden', String(!storeViewActive));
-
-      if (activeHotspotIndex !== -1) {
-        openHotspot(activeHotspotIndex);
-      } else if (explodeState.active) {
-        const expView = getExplodedView();
-        flyTo(expView.position, expView.target, 700, easeOutCubic);
-      } else {
-        const def = getDefaultView();
-        flyTo(def.position, def.target, 700, easeOutCubic);
-      }
-    });
-
-    addToCartBtn.addEventListener('click', () => {
+    confirmReserveBtn.addEventListener('click', () => {
       const finishLabel = COLORWAYS[activeColorway].name;
-      showToast(`Reserved — toneScan System · ${finishLabel} (£528)`);
+      setDrawerOpen(false);
+      showToast(`Reserved — toneScan Complete Kit · ${finishLabel} (£528)`);
     });
 
-    // High-Res Transparent Studio PNG Snapshot
-    const snapshotBtn = document.getElementById('snapshotBtn');
-
-    function takeSnapshot() {
-      dismissHint();
-      const prevPR = renderer.getPixelRatio();
-      const stageProps = [shadowFloor, floorGlow, contactShadow];
-      const prevVis = stageProps.map((obj) => obj.visible);
-      stageProps.forEach((obj) => { obj.visible = false; });
-
-      const targetPR = Math.min(prevPR * 2, Math.max(1, 4096 / Math.max(stageW, 1)));
-      renderer.setClearColor(0x000000, 0);
-      renderer.setPixelRatio(targetPR);
-      renderer.setSize(stageW, stageH, false);
-      renderer.render(scene, camera);
-
-      const dataUrl = renderer.domElement.toDataURL('image/png');
-
-      stageProps.forEach((obj, idx) => { obj.visible = prevVis[idx]; });
-      renderer.setPixelRatio(prevPR);
-      renderer.setSize(stageW, stageH, false);
-      renderer.render(scene, camera);
-
-      const link = document.createElement('a');
-      link.download = 'tonescan-system-studio.png';
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      flashOverlay.classList.add('flash');
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          flashOverlay.classList.remove('flash');
-        });
-      });
-      showToast('Studio shot saved — tonescan-system-studio.png');
-    }
-
-    snapshotBtn.addEventListener('click', takeSnapshot);
-
     // -------------------------------------------------------------------------
-    // 12. UI State, Hotspots & Controls
+    // 11. Hybrid Dual-Mode Controller (Story Mode <-> Free 3D Lab) & Film Rail
     // -------------------------------------------------------------------------
-    const hintPill = document.getElementById('hintPill');
-    const hintText = document.getElementById('hintText');
-    const hotspotsLayer = document.getElementById('hotspots');
-    const hotspotButtons = Array.from(document.querySelectorAll('.hotspot'));
-    const infoCard = document.getElementById('infoCard');
-    const infoNum = document.getElementById('infoNum');
-    const infoTag = document.getElementById('infoTag');
-    const infoTitle = document.getElementById('infoTitle');
-    const infoDesc = document.getElementById('infoDesc');
-    const infoClose = document.getElementById('infoClose');
-    const autoRotateBtn = document.getElementById('autoRotateBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const hotspotBtn = document.getElementById('hotspotBtn');
+    const labToggleBtn = document.getElementById('labToggleBtn');
+    const labToggleLabel = document.getElementById('labToggleLabel');
+    const labBar = document.getElementById('labBar');
+    const labHint = document.getElementById('labHint');
+    const brandHomeBtn = document.getElementById('brandHomeBtn');
+    const backToTopBtn = document.getElementById('backToTopBtn');
+    const heroBackdrop = document.getElementById('heroBackdrop');
+    const chapterHero = document.getElementById('chapterHero');
+    const chapterOptics = document.getElementById('chapterOptics');
+    const chapterExplode = document.getElementById('chapterExplode');
+    const chapterFinaleHead = document.getElementById('chapterFinaleHead');
+    const finaleConsole = document.getElementById('finaleConsole');
     const loaderVeil = document.getElementById('loaderVeil');
 
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
-      hintText.textContent = 'Tap front buttons or Jog Dial · Drag to rotate';
-    }
+    const railStripEl = document.querySelector('.rail-strip');
+    const railFill = document.getElementById('railFill');
+    const railCursor = document.getElementById('railCursor');
+    const railFrameVal = document.getElementById('railFrameVal');
+    const railPct = document.getElementById('railPct');
+    const railSprockets = Array.from(document.querySelectorAll('.rail-sprocket'));
+    const railChapterBtns = Array.from(document.querySelectorAll('.rail-chapter-btn'));
+    let railStripH = 202;
 
-    let hintDismissed = false;
-    function dismissHint() {
-      if (hintDismissed) return;
-      hintDismissed = true;
-      hintPill.classList.add('gone');
-    }
+    let labMode = false;
+    let savedScrollY = 0;
+    let rawScrollProgress = 0;
+    let smoothProgress = 0;
+    let maxScrollY = 1;
+    let finaleOrbitUnlocked = false;
+    let finaleUserOrbited = false;
+    let labHintTimer = null;
+    let railFlashTimer = null;
 
-    function setAutoRotate(enabled) {
-      controls.autoRotate = enabled;
-      autoRotateBtn.setAttribute('aria-pressed', String(enabled));
-    }
-
-    let activeHotspotIndex = -1;
-    let hotspotsVisible = true;
-    let isDragging = false;
-    let hasUserOrbited = false;
+    const currentLookTarget = initialPose.target.clone();
     let floatAmplitude = 1.0;
 
-    function openHotspot(index) {
-      const hs = HOTSPOTS[index];
-      if (!hs) return;
-      dismissHint();
-      setAutoRotate(false);
-      activeHotspotIndex = index;
-
-      hotspotButtons.forEach((btn, i) => {
-        btn.classList.toggle('active', i === index);
-      });
-
-      controls.minDistance = 1.35;
-
-      model.updateWorldMatrix(true, true);
-      const worldPos = new THREE.Vector3();
-      hs.anchor.node.getWorldPosition(worldPos);
-
-      const aspect = getStageAspect();
-      const offsetScale = aspect < 0.72 ? Math.min(1.75, Math.max(1.25, 0.88 / aspect)) : 1.0;
-      const lookTarget = worldPos.clone();
-      if (hs.lookOffset) {
-        lookTarget.add(hs.lookOffset);
-      }
-      if (aspect < 0.72) {
-        lookTarget.y -= 0.14;
-      }
-      const camPos = lookTarget.clone().addScaledVector(hs.camOffset, offsetScale);
-      flyTo(camPos, lookTarget, 980, easeOutCubic);
-
-      infoNum.textContent = hs.num;
-      infoTag.textContent = hs.tag;
-      infoTitle.textContent = hs.title;
-      infoDesc.textContent = hs.desc;
-      infoCard.classList.add('open');
-      infoCard.setAttribute('aria-hidden', 'false');
+    function flashFilmRailFrame() {
+      railFrameVal.classList.add('tick-flash');
+      if (railFlashTimer) window.clearTimeout(railFlashTimer);
+      railFlashTimer = window.setTimeout(() => {
+        railFrameVal.classList.remove('tick-flash');
+      }, 420);
     }
 
-    function closeHotspot(resetCamera = true) {
-      const wasOpen = activeHotspotIndex !== -1;
-      activeHotspotIndex = -1;
-      hotspotButtons.forEach((btn) => btn.classList.remove('active'));
-      infoCard.classList.remove('open');
-      infoCard.setAttribute('aria-hidden', 'true');
-      controls.minDistance = 2.0;
-
-      if (resetCamera && wasOpen) {
-        const def = explodeState.active ? getExplodedView() : getDefaultView();
-        flyTo(def.position, def.target, 920, easeOutCubic);
+    function updateMaxScroll() {
+      maxScrollY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      if (!labMode) {
+        rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScrollY, 0, 1);
       }
     }
 
-    hotspotButtons.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const idx = Number(btn.dataset.hotspot);
-        if (idx === activeHotspotIndex) {
-          closeHotspot(true);
+    window.addEventListener('scroll', () => {
+      if (labMode) return;
+      rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScrollY, 0, 1);
+    }, { passive: true });
+
+    function unlockOrbitControls(enableZoom) {
+      controls.target.copy(currentLookTarget);
+      controls.enableRotate = true;
+      controls.enableZoom = enableZoom;
+      controls.enabled = true;
+      controls.update();
+      canvas.style.touchAction = 'none';
+      document.body.classList.add('orbit-unlocked');
+    }
+
+    function lockOrbitControlsForScroll() {
+      if (controls.enabled) {
+        currentLookTarget.copy(controls.target);
+      }
+      controls.enabled = false;
+      controls.enableRotate = false;
+      controls.enableZoom = false;
+      canvas.style.touchAction = 'pan-y';
+      document.body.classList.remove('orbit-unlocked');
+    }
+
+    function setLabMode(enabled) {
+      if (enabled === labMode) return;
+      labMode = enabled;
+
+      if (labMode) {
+        savedScrollY = window.scrollY;
+        document.documentElement.classList.add('lab-locked');
+        document.body.classList.add('lab-mode');
+        labToggleBtn.setAttribute('aria-pressed', 'true');
+        labToggleLabel.textContent = 'Return to Story';
+        labBar.setAttribute('aria-hidden', 'false');
+
+        // Preserve exact current explode state when entering Free 3D Lab
+        labExplodeTarget = currentExplode;
+        syncExplodeReadouts(currentExplode, true);
+
+        // Unlock full OrbitControls (360° drag + wheel zoom) from exact current camera pose
+        unlockOrbitControls(true);
+
+        labHint.classList.add('visible');
+        labHint.setAttribute('aria-hidden', 'false');
+        if (labHintTimer) window.clearTimeout(labHintTimer);
+        labHintTimer = window.setTimeout(() => {
+          labHint.classList.remove('visible');
+        }, 4200);
+      } else {
+        document.documentElement.classList.remove('lab-locked');
+        document.body.classList.remove('lab-mode');
+        labToggleBtn.setAttribute('aria-pressed', 'false');
+        labToggleLabel.textContent = 'Free 3D Lab';
+        labBar.setAttribute('aria-hidden', 'true');
+        labHint.classList.remove('visible');
+        labHint.setAttribute('aria-hidden', 'true');
+
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+        updateMaxScroll();
+
+        // Sync target back seamlessly; Story Mode damping glides camera smoothly into scroll narrative
+        currentLookTarget.copy(controls.target);
+        finaleUserOrbited = false;
+        if (smoothProgress >= 0.85) {
+          finaleOrbitUnlocked = true;
+          unlockOrbitControls(false);
         } else {
-          openHotspot(idx);
+          finaleOrbitUnlocked = false;
+          lockOrbitControlsForScroll();
         }
+      }
+    }
+
+    labToggleBtn.addEventListener('click', () => setLabMode(!labMode));
+
+    function smoothScrollToProgress(targetP) {
+      if (labMode) setLabMode(false);
+      updateMaxScroll();
+      finaleUserOrbited = false;
+      window.scrollTo({
+        top: Math.round(THREE.MathUtils.clamp(targetP, 0, 1) * maxScrollY),
+        behavior: 'smooth'
       });
-    });
+    }
 
-    infoClose.addEventListener('click', () => closeHotspot(true));
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && activeHotspotIndex !== -1) {
-        closeHotspot(true);
+    brandHomeBtn.addEventListener('click', () => {
+      if (labMode) {
+        setLabMode(false);
       }
+      smoothScrollToProgress(0);
     });
 
-    autoRotateBtn.addEventListener('click', () => {
-      dismissHint();
-      setAutoRotate(!controls.autoRotate);
-    });
+    backToTopBtn.addEventListener('click', () => smoothScrollToProgress(0));
 
-    resetBtn.addEventListener('click', () => {
-      dismissHint();
-      closeHotspot(false);
-      if (explodeState.active) {
-        explodeState.active = false;
-        explodeBtn.setAttribute('aria-pressed', 'false');
-        explodeBadge.classList.remove('show');
-        explodeBadge.setAttribute('aria-hidden', 'true');
-        explodeState.from = explodeState.value;
-        explodeState.to = 0;
-        explodeState.t0 = performance.now();
-        explodeState.animating = true;
-      }
-      hasUserOrbited = false;
-      controls.minDistance = 2.0;
-      const def = getDefaultView();
-      flyTo(def.position, def.target, 950, easeOutCubic);
-    });
-
-    hotspotBtn.addEventListener('click', () => {
-      hotspotsVisible = !hotspotsVisible;
-      hotspotBtn.setAttribute('aria-pressed', String(hotspotsVisible));
-      hotspotsLayer.classList.toggle('hidden-hs', !hotspotsVisible);
-      if (!hotspotsVisible && activeHotspotIndex !== -1) {
-        closeHotspot(false);
-      }
+    railChapterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        smoothScrollToProgress(Number(btn.dataset.jump));
+      });
     });
 
     controls.addEventListener('start', () => {
       isDragging = true;
-      hasUserOrbited = true;
-      dismissHint();
-      setAutoRotate(false);
+      if (labMode) {
+        labHint.classList.remove('visible');
+      } else if (finaleOrbitUnlocked) {
+        finaleUserOrbited = true;
+      }
     });
 
     controls.addEventListener('end', () => {
       isDragging = false;
     });
 
-    ['pointerdown', 'wheel', 'touchstart'].forEach((evt) => {
-      canvas.addEventListener(evt, dismissHint, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (drawerOpen) {
+          setDrawerOpen(false);
+        } else if (labMode) {
+          setLabMode(false);
+        }
+      }
     });
 
     function resize() {
@@ -4963,74 +5435,326 @@
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(stageW, stageH, false);
-
-      if (!activeTween && activeHotspotIndex === -1 && !hasUserOrbited) {
-        const def = explodeState.active ? getExplodedView() : getDefaultView();
-        camera.position.copy(def.position);
-        controls.target.copy(def.target);
-        controls.update();
-      }
+      calloutSvg.setAttribute('viewBox', `0 0 ${stageW} ${stageH}`);
+      archCalloutsEl.classList.toggle('compact-callouts', stageW <= 768);
+      railStripH = Math.max(100, (railStripEl ? railStripEl.clientHeight : 204) - 2);
+      updateMaxScroll();
     }
 
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(resize).observe(stage);
     }
     window.addEventListener('resize', resize);
+    resize();
 
     // -------------------------------------------------------------------------
-    // 13. Hotspot Projection & Main 60fps Animation Loop
+    // 12. Real-Time 1px SVG Engineering Callouts Projection (Collision-Free)
     // -------------------------------------------------------------------------
-    const tmpPos = new THREE.Vector3();
-    const tmpNormal = new THREE.Vector3();
-    const tmpToCam = new THREE.Vector3();
-    const tmpQuat = new THREE.Quaternion();
-    const clock = new THREE.Clock();
-    let firstFrameDone = false;
+    const projVec = new THREE.Vector3();
 
-    function updateHotspotsProjection() {
-      const w = stageW;
-      const h = stageH;
-
-      for (let i = 0; i < HOTSPOTS.length; i++) {
-        const hs = HOTSPOTS[i];
-        const btn = hotspotButtons[i];
-
-        hs.anchor.node.getWorldPosition(tmpPos);
-        hs.anchor.node.getWorldQuaternion(tmpQuat);
-        tmpNormal.copy(hs.anchor.localNormal).applyQuaternion(tmpQuat).normalize();
-        tmpToCam.subVectors(camera.position, tmpPos).normalize();
-        const facing = tmpNormal.dot(tmpToCam);
-
-        tmpPos.project(camera);
-
-        const x = (tmpPos.x * 0.5 + 0.5) * w;
-        const y = (-tmpPos.y * 0.5 + 0.5) * h;
-
-        const outOfSafeBounds =
-          i !== activeHotspotIndex &&
-          (x < 24 || x > w - 24 || y < 68 || y > h - 96);
-
-        if (tmpPos.z > 1 || outOfSafeBounds) {
-          btn.classList.add('offscreen');
-          continue;
+    function resolveVerticalCollisions(items, minGap, minY, maxY) {
+      if (items.length <= 1) return;
+      items.sort((a, b) => a.ly - b.ly);
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 1; i < items.length; i++) {
+          const prev = items[i - 1];
+          const curr = items[i];
+          const diff = curr.ly - prev.ly;
+          if (diff < minGap) {
+            const push = (minGap - diff) * 0.5;
+            prev.ly -= push;
+            curr.ly += push;
+          }
         }
-        btn.classList.remove('offscreen');
-        btn.classList.toggle('dim', facing < -0.15 && i !== activeHotspotIndex);
-        btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        for (const it of items) {
+          it.ly = THREE.MathUtils.clamp(it.ly, minY, maxY);
+        }
       }
     }
+
+    function updateEngineeringCallouts(explodeVal) {
+      const alphaRaw = THREE.MathUtils.clamp((explodeVal - 0.45) / 0.20, 0, 1);
+      const alpha = easeOutCubic(alphaRaw);
+      archCalloutsEl.style.opacity = alpha.toFixed(3);
+      if (alpha <= 0.004) return;
+
+      const w = stageW;
+      const h = stageH;
+      const compact = w <= 768;
+
+      const leftGroup = [];
+      const rightGroup = [];
+      const projected = [];
+
+      // Project scanner center so callout sides auto-adapt cleanly if user orbits 180° behind unit in Free 3D Lab
+      projVec.set(0, 0.9, 0).project(camera);
+      const modelCenterX = (projVec.x * 0.5 + 0.5) * w;
+
+      for (let i = 0; i < calloutAnchors.length; i++) {
+        const ca = calloutAnchors[i];
+        ca.node.getWorldPosition(projVec);
+        projVec.project(camera);
+
+        const ax = (projVec.x * 0.5 + 0.5) * w;
+        const ay = (-projVec.y * 0.5 + 0.5) * h;
+        const visible = projVec.z <= 1 && ax > 16 && ax < w - 16 && ay > 56 && ay < h - 86;
+
+        const dynamicSide = Math.abs(ax - modelCenterX) > 14
+          ? (ax >= modelCenterX ? 'right' : 'left')
+          : ca.side;
+
+        const item = {
+          idx: i,
+          ca,
+          visible,
+          ax,
+          ay,
+          ly: ay - (compact ? 0 : 12),
+          side: dynamicSide
+        };
+        projected.push(item);
+        if (visible) {
+          if (item.side === 'left') leftGroup.push(item);
+          else rightGroup.push(item);
+        }
+      }
+
+      const minY = compact ? 114 : 112;
+      const maxY = compact ? h - 134 : h - 118;
+      const minGap = compact ? 38 : 68;
+      resolveVerticalCollisions(leftGroup, minGap, minY, maxY);
+      resolveVerticalCollisions(rightGroup, minGap, minY, maxY);
+
+      const leftColX = compact ? 10 : Math.max(220, Math.min(w * 0.245, 340));
+      const rightColX = compact ? w - 38 : Math.min(w - 296, Math.max(w * 0.675, w - 375));
+
+      for (const item of projected) {
+        const { ca, visible, ax, ay, ly, side } = item;
+        if (!visible) {
+          ca.group.style.opacity = '0';
+          ca.label.style.opacity = '0';
+          continue;
+        }
+
+        ca.group.style.opacity = '1';
+        ca.label.style.opacity = '1';
+        ca.dot.setAttribute('cx', ax.toFixed(1));
+        ca.dot.setAttribute('cy', ay.toFixed(1));
+        ca.ring.setAttribute('cx', ax.toFixed(1));
+        ca.ring.setAttribute('cy', ay.toFixed(1));
+
+        if (compact) {
+          // Narrow screens: compact edge tags + short precision hairline tick
+          const edgeX = side === 'left' ? leftColX : rightColX;
+          const elbowX = side === 'left'
+            ? Math.min(ax - 12, edgeX + 112)
+            : Math.max(ax + 12, edgeX - 112);
+          ca.line.setAttribute(
+            'points',
+            `${ax.toFixed(1)},${ay.toFixed(1)} ${elbowX.toFixed(1)},${ly.toFixed(1)}`
+          );
+          ca.label.classList.toggle('align-left', side === 'right');
+          ca.label.classList.toggle('align-right', side === 'left');
+          if (side === 'left') {
+            ca.label.style.transform = `translate3d(${edgeX.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(0, -50%)`;
+          } else {
+            ca.label.style.transform = `translate3d(${edgeX.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-100%, -50%)`;
+          }
+        } else {
+          // Desktop: architectural 1px bent leader polylines aligned to clean left/right blueprint columns
+          const bendDir = side === 'left' ? -1 : 1;
+          const elbowX = ax + bendDir * 28;
+          const endX = side === 'left'
+            ? Math.max(214, Math.min(elbowX - 20, leftColX))
+            : Math.min(w - 284, Math.max(elbowX + 20, rightColX));
+
+          ca.line.setAttribute(
+            'points',
+            `${ax.toFixed(1)},${ay.toFixed(1)} ${elbowX.toFixed(1)},${ly.toFixed(1)} ${endX.toFixed(1)},${ly.toFixed(1)}`
+          );
+
+          ca.label.classList.toggle('align-left', side === 'left');
+          ca.label.classList.toggle('align-right', side === 'right');
+
+          if (side === 'left') {
+            ca.label.style.transform = `translate3d(${(endX - 12).toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-100%, -50%)`;
+          } else {
+            ca.label.style.transform = `translate3d(${(endX + 12).toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(0, -50%)`;
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. Story Mode Visual Synchronization & Main 60fps Animation Loop
+    // -------------------------------------------------------------------------
+    function clamp01(v) {
+      return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    function rangeFade(p, in0, in1, out0, out1) {
+      if (p <= in0 || p >= out1) return 0;
+      if (p < in1) return easeOutCubic((p - in0) / (in1 - in0));
+      if (p > out0) return easeOutCubic((out1 - p) / (out1 - out0));
+      return 1;
+    }
+
+    function updateStoryOverlays(p) {
+      // 1. Giant behind-scanner "toneScan" backdrop (0% - 25%)
+      const heroWordAlpha = 1 - easeOutCubic(clamp01((p - 0.08) / 0.16));
+      const heroWordScale = 1 + clamp01(p / 0.25) * 0.065;
+      const heroWordY = -clamp01(p / 0.25) * 28;
+      heroBackdrop.style.opacity = heroWordAlpha.toFixed(3);
+      heroBackdrop.style.transform = `translate3d(0, ${heroWordY.toFixed(1)}px, 0) scale(${heroWordScale.toFixed(4)})`;
+
+      // Bottom minimal scroll cue (fades swiftly on initial scroll)
+      const heroCueAlpha = 1 - easeOutCubic(clamp01((p - 0.01) / 0.11));
+      chapterHero.style.opacity = heroCueAlpha.toFixed(3);
+      chapterHero.style.transform = `translate3d(-50%, ${(clamp01(p / 0.12) * 18).toFixed(1)}px, 0)`;
+
+      // 2. Chapter 02: Multi-Spectral Optics (25% - 55%)
+      const optAlpha = rangeFade(p, 0.21, 0.28, 0.50, 0.56);
+      const optSlide = (1 - optAlpha) * 20;
+      const isCompact = stageW <= 820;
+      chapterOptics.style.opacity = optAlpha.toFixed(3);
+      chapterOptics.style.transform = isCompact
+        ? `translate3d(0, ${optSlide.toFixed(1)}px, 0)`
+        : `translate3d(0, calc(-50% + ${optSlide.toFixed(1)}px), 0)`;
+      chapterOptics.classList.toggle('interactive', optAlpha > 0.35 && !labMode);
+
+      // 3. Chapter 03: Exploded Architecture Header (55% - 82%)
+      const expAlpha = rangeFade(p, 0.54, 0.60, 0.79, 0.84);
+      chapterExplode.style.opacity = expAlpha.toFixed(3);
+      chapterExplode.style.transform = `translate3d(0, ${((1 - expAlpha) * 14).toFixed(1)}px, 0)`;
+
+      // 4. Chapter 04: Interactive Finale (82% - 100%)
+      const finAlpha = easeOutCubic(clamp01((p - 0.83) / 0.065));
+      chapterFinaleHead.style.opacity = finAlpha.toFixed(3);
+      chapterFinaleHead.style.transform = `translate3d(0, ${((1 - finAlpha) * 14).toFixed(1)}px, 0)`;
+      chapterFinaleHead.classList.toggle('interactive', finAlpha > 0.35 && !labMode);
+
+      finaleConsole.style.opacity = finAlpha.toFixed(3);
+      finaleConsole.style.transform = `translate3d(-50%, ${((1 - finAlpha) * 20).toFixed(1)}px, 0)`;
+      finaleConsole.classList.toggle('interactive', finAlpha > 0.35 && !labMode);
+
+      // 5. Right-Side 35mm Film Sprocket Scroll Rail
+      railFill.style.transform = `scaleY(${p.toFixed(4)})`;
+      railCursor.style.transform = `translate3d(-50%, ${(p * railStripH).toFixed(1)}px, 0)`;
+      railPct.textContent = labMode ? 'LAB' : `${String(Math.round(p * 100)).padStart(2, '0')}%`;
+
+      const frameIndex = labMode
+        ? currentFrameNum
+        : (((Math.round(p * (TOTAL_FRAMES - 1)) + manualFrameOffset) % TOTAL_FRAMES) + 1);
+      railFrameVal.textContent = `${String(frameIndex).padStart(2, '0')}/${TOTAL_FRAMES}`;
+
+      for (let i = 0; i < railSprockets.length; i++) {
+        const threshold = i / (railSprockets.length - 1);
+        railSprockets[i].classList.toggle('passed', p >= threshold - 0.02);
+      }
+
+      const activeChapter = p < 0.25 ? 0 : p < 0.55 ? 1 : p < 0.82 ? 2 : 3;
+      for (let i = 0; i < railChapterBtns.length; i++) {
+        railChapterBtns[i].classList.toggle('active', i === activeChapter);
+      }
+    }
+
+    const clock = new THREE.Clock();
+    const floorTintTarget = new THREE.Color();
+    const whiteRef = new THREE.Color('#ffffff');
+    let firstFrameDone = false;
 
     function animate() {
       const now = performance.now();
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
+      const damp = 1 - Math.exp(-8.5 * dt);
 
-      // 1. Subtle weighted studio micro-breathing (pauses during drag, hotspot focus, or explode)
-      const targetAmp = (isDragging || activeHotspotIndex !== -1 || explodeState.active) ? 0.0 : 1.0;
+      // 1. Scroll Damping & Dual-Mode Camera + Explode State Machine
+      if (!labMode) {
+        smoothProgress += (rawScrollProgress - smoothProgress) * damp;
+        if (Math.abs(rawScrollProgress - smoothProgress) < 0.0001) {
+          smoothProgress = rawScrollProgress;
+        }
+
+        // Reset Finale manual overrides cleanly whenever user scrolls back into upper narrative
+        if (smoothProgress < 0.80) {
+          if (finaleManualExplode !== null) {
+            finaleManualExplode = null;
+          }
+          if (finaleUserOrbited) {
+            finaleUserOrbited = false;
+          }
+        }
+
+        // Story-driven Explode Progress: 55% - 82% linear 0 -> 1, smooth reassembly 82% - 88%
+        let targetExplode = 0;
+        if (smoothProgress >= 0.55 && smoothProgress <= 0.78) {
+          targetExplode = (smoothProgress - 0.55) / 0.23;
+        } else if (smoothProgress > 0.78 && smoothProgress <= 0.82) {
+          targetExplode = 1.0;
+        } else if (smoothProgress > 0.82 && smoothProgress <= 0.88) {
+          const t = (smoothProgress - 0.82) / 0.06;
+          targetExplode = 1.0 - (t * t * (3 - 2 * t));
+        } else if (smoothProgress > 0.88 && finaleManualExplode !== null) {
+          targetExplode = finaleManualExplode;
+        }
+
+        currentExplode += (targetExplode - currentExplode) * (1 - Math.exp(-12 * dt));
+        if (Math.abs(targetExplode - currentExplode) < 0.0005) {
+          currentExplode = targetExplode;
+        }
+        applyExplode(currentExplode);
+        syncExplodeReadouts(currentExplode, finaleManualExplode === null);
+
+        // Finale Free Drag Orbit Unlock (82% - 100%)
+        const shouldUnlockFinale = smoothProgress >= 0.855;
+        if (shouldUnlockFinale && !finaleOrbitUnlocked) {
+          finaleOrbitUnlocked = true;
+          unlockOrbitControls(false); // Wheel remains free to scroll back up!
+        } else if (!shouldUnlockFinale && finaleOrbitUnlocked) {
+          finaleOrbitUnlocked = false;
+          finaleUserOrbited = false;
+          lockOrbitControlsForScroll();
+        }
+
+        // Camera Choreography (Smooth damped crane until user manually drags in Finale)
+        if (!finaleOrbitUnlocked || !finaleUserOrbited) {
+          const pose = computeStoryPose(smoothProgress, finaleManualExplode || 0);
+          const camDamp = 1 - Math.exp(-7.2 * dt);
+          camera.position.lerp(pose.position, camDamp);
+          currentLookTarget.lerp(pose.target, camDamp);
+          if (finaleOrbitUnlocked) {
+            controls.target.copy(currentLookTarget);
+            controls.update();
+          } else {
+            camera.lookAt(currentLookTarget);
+          }
+        } else {
+          controls.update();
+          currentLookTarget.copy(controls.target);
+        }
+
+        updateStoryOverlays(smoothProgress);
+      } else {
+        // Free 3D Lab Mode: smooth explode slider + full unlocked OrbitControls
+        currentExplode += (labExplodeTarget - currentExplode) * (1 - Math.exp(-12 * dt));
+        if (Math.abs(labExplodeTarget - currentExplode) < 0.0005) {
+          currentExplode = labExplodeTarget;
+        }
+        applyExplode(currentExplode);
+        controls.update();
+        currentLookTarget.copy(controls.target);
+
+        railPct.textContent = 'LAB';
+        railFrameVal.textContent = `${String(currentFrameNum).padStart(2, '0')}/${TOTAL_FRAMES}`;
+      }
+
+      // 2. Subtle Weighted Darkroom Studio Micro-Breathing (pauses while dragging or exploded)
+      const targetAmp = (isDragging || currentExplode > 0.05) ? 0.0 : 1.0;
       floatAmplitude += (targetAmp - floatAmplitude) * Math.min(1, dt * 4.5);
-      model.position.y = MODEL_BASE_Y + floatAmplitude * Math.sin(elapsed * 1.05) * 0.012;
+      model.position.y = MODEL_BASE_Y + floatAmplitude * Math.sin(elapsed * 1.05) * 0.011;
 
-      // 2. Physical spring-damper depression & rebound for tactile front control buttons
+      // 3. Physical Spring-Damper Depression & Rebound for Tactile Front Control Buttons
       for (const b of interactiveButtons) {
         if (b.releaseAt > 0 && now >= b.releaseAt) {
           b.targetTravel = 0;
@@ -5048,7 +5772,7 @@
         b.group.position.z = b.baseZ - THREE.MathUtils.clamp(b.travel, -0.003, 0.026);
       }
 
-      // 3. Knurled Jog Dial smooth tactile detent rotation
+      // 4. Knurled Jog Dial Smooth Tactile Detent Rotation
       if (transportState.jogAnimating) {
         const raw = Math.min((now - transportState.jogStartTime) / transportState.jogDuration, 1);
         const k = easeOutCubic(raw);
@@ -5057,7 +5781,7 @@
         if (raw >= 1) transportState.jogAnimating = false;
       }
 
-      // 4. Motorized 35mm Film Advance + Synchronized Silicone Rollers, Timing Gears & Carrier Knobs
+      // 5. Motorized 35mm Film Advance + Synchronized Silicone Rollers, Timing Gears & Carrier Knobs
       if (transportState.animating) {
         const raw = Math.min((now - transportState.startTime) / transportState.duration, 1);
         const k = easeInOutCubic(raw);
@@ -5082,7 +5806,7 @@
         }
       }
 
-      // 5. Real-Time Smooth Multi-Spectral Backlight Color & Emissive Interpolation
+      // 6. Real-Time Smooth Multi-Spectral Backlight Color & Emissive Interpolation
       const optRate = Math.min(1, dt * 11);
       opticalState.panelColor.lerp(opticalState.targetPanelColor, optRate);
       opticalState.emissiveColor.lerp(opticalState.targetEmissiveColor, optRate);
@@ -5108,14 +5832,18 @@
       filmStripMat.emissive.copy(opticalState.filmEmissive);
       filmStripMat.emissiveIntensity = opticalState.filmEmissiveInt;
 
-      // Auto-dismiss status micro-HUD cleanly after idle timeout
+      // Subtle spectral light spill tinting onto darkroom floor reflection
+      floorTintTarget.copy(whiteRef).lerp(opticalState.lightColor, 0.55);
+      floorGlow.material.color.lerp(floorTintTarget, optRate);
+
+      // Auto-dismiss top hardware telemetry pill cleanly after timeout
       if (opticalState.hudOpen && now >= opticalState.hudHideAt) {
         opticalState.hudOpen = false;
-        scanHud.classList.remove('open');
-        scanHud.setAttribute('aria-hidden', 'true');
+        hardwareHud.classList.remove('open');
+        hardwareHud.setAttribute('aria-hidden', 'true');
       }
 
-      // 6. Smooth Colorway Material Transition
+      // 7. Smooth Colorway Material Transition
       if (materialLerp) {
         const raw = Math.min((now - materialLerp.startTime) / materialLerp.duration, 1);
         const k = easeInOutCubic(raw);
@@ -5128,60 +5856,11 @@
         if (raw >= 1) materialLerp = null;
       }
 
-      // 7. Smooth Dark Studio / Light Store Lighting & Floor Transition
-      if (themeLerp) {
-        const raw = Math.min((now - themeLerp.startTime) / themeLerp.duration, 1);
-        const k = easeInOutCubic(raw);
-        const f = themeLerp.from;
-        const t = themeLerp.to;
-        renderer.toneMappingExposure = f.exposure + (t.exposure - f.exposure) * k;
-        keyLight.intensity = f.key + (t.key - f.key) * k;
-        fillLight.intensity = f.fill + (t.fill - f.fill) * k;
-        rimLightCool.intensity = f.rimCool + (t.rimCool - f.rimCool) * k;
-        rimLightWarm.intensity = f.rimWarm + (t.rimWarm - f.rimWarm) * k;
-        topLight.intensity = f.top + (t.top - f.top) * k;
-        hemiLight.intensity = f.hemi + (t.hemi - f.hemi) * k;
-        shadowFloor.material.opacity = f.shadow + (t.shadow - f.shadow) * k;
-        floorGlow.material.opacity = f.glow + (t.glow - f.glow) * k;
-        contactShadow.material.opacity = f.contact + (t.contact - f.contact) * k;
-        if (raw >= 1) themeLerp = null;
-      }
-
-      // 8. 5-Layer Vertical Exploded View Smooth Cubic Ease-Out Animation
-      if (explodeState.animating) {
-        const raw = Math.min((now - explodeState.t0) / explodeState.dur, 1);
-        const k = easeOutCubic(raw);
-        explodeState.value = explodeState.from + (explodeState.to - explodeState.from) * k;
-        applyExplode(explodeState.value);
-        if (raw >= 1) {
-          explodeState.value = explodeState.to;
-          applyExplode(explodeState.value);
-          explodeState.animating = false;
-        }
-      }
-
-      // 9. Camera Focus Tween or OrbitControls Update
-      if (activeTween) {
-        const raw = Math.min((now - activeTween.startTime) / activeTween.duration, 1);
-        const k = activeTween.easingFn(raw);
-        camera.position.lerpVectors(activeTween.startPos, activeTween.endPos, k);
-        controls.target.lerpVectors(activeTween.startTarget, activeTween.endTarget, k);
-        controls.update();
-        if (raw >= 1) {
-          activeTween = null;
-          controls.enabled = true;
-        }
-      } else {
-        controls.update();
-      }
-
-      // 10. Render 3D Scene
+      // 8. Render 3D Scene
       renderer.render(scene, camera);
 
-      // 11. Project 3D Hotspot Coordinates onto Viewport
-      if (hotspotsVisible) {
-        updateHotspotsProjection();
-      }
+      // 9. Update Real-Time 1px SVG Engineering Callouts (fades in smoothly above 45% explode)
+      updateEngineeringCallouts(currentExplode);
 
       if (!firstFrameDone) {
         firstFrameDone = true;
