@@ -5304,6 +5304,14 @@
       rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScrollY, 0, 1);
     }, { passive: true });
 
+    const coarsePointerMQ = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)')
+      : null;
+
+    function isTouchOrNarrowViewport() {
+      return Boolean(coarsePointerMQ && coarsePointerMQ.matches) || (stageW || window.innerWidth) <= 820;
+    }
+
     function unlockOrbitControls(enableZoom) {
       controls.target.copy(currentLookTarget);
       controls.enableRotate = true;
@@ -5365,7 +5373,7 @@
         // Sync target back seamlessly; Story Mode damping glides camera smoothly into scroll narrative
         currentLookTarget.copy(controls.target);
         finaleUserOrbited = false;
-        if (smoothProgress >= 0.85) {
+        if (smoothProgress >= 0.855 && !isTouchOrNarrowViewport()) {
           finaleOrbitUnlocked = true;
           unlockOrbitControls(false);
         } else {
@@ -5687,16 +5695,17 @@
         }
 
         // Story-driven Explode Progress: 55% - 82% linear 0 -> 1, smooth reassembly 82% - 88%
+        // In Finale (>= 84%), manual slider immediately takes over targetExplode when moved
         let targetExplode = 0;
-        if (smoothProgress >= 0.55 && smoothProgress <= 0.78) {
+        if (finaleManualExplode !== null && smoothProgress >= 0.84) {
+          targetExplode = finaleManualExplode;
+        } else if (smoothProgress >= 0.55 && smoothProgress <= 0.78) {
           targetExplode = (smoothProgress - 0.55) / 0.23;
         } else if (smoothProgress > 0.78 && smoothProgress <= 0.82) {
           targetExplode = 1.0;
         } else if (smoothProgress > 0.82 && smoothProgress <= 0.88) {
           const t = (smoothProgress - 0.82) / 0.06;
           targetExplode = 1.0 - (t * t * (3 - 2 * t));
-        } else if (smoothProgress > 0.88 && finaleManualExplode !== null) {
-          targetExplode = finaleManualExplode;
         }
 
         currentExplode += (targetExplode - currentExplode) * (1 - Math.exp(-12 * dt));
@@ -5706,8 +5715,9 @@
         applyExplode(currentExplode);
         syncExplodeReadouts(currentExplode, finaleManualExplode === null);
 
-        // Finale Free Drag Orbit Unlock (82% - 100%)
-        const shouldUnlockFinale = smoothProgress >= 0.855;
+        // Finale Free Drag Orbit Unlock (82% - 100%, desktop fine-pointer wide viewports only;
+        // touch / narrow viewports keep touch-action: pan-y for smooth scrolling until Free 3D Lab is toggled)
+        const shouldUnlockFinale = smoothProgress >= 0.855 && !isTouchOrNarrowViewport();
         if (shouldUnlockFinale && !finaleOrbitUnlocked) {
           finaleOrbitUnlocked = true;
           unlockOrbitControls(false); // Wheel remains free to scroll back up!
